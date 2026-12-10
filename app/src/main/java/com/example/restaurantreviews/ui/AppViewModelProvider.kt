@@ -8,7 +8,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.restaurantreviews.ReviewsApp
 import com.example.restaurantreviews.data.ReviewRepository
+import com.example.restaurantreviews.data.places.PlacesRepository
 import com.example.restaurantreviews.ui.dashboard.DashboardViewModel
+import com.example.restaurantreviews.ui.discover.DiscoverViewModel
+import com.example.restaurantreviews.ui.discover.PlaceDetailViewModel
+import com.example.restaurantreviews.ui.settings.SettingsViewModel
 import com.example.restaurantreviews.ui.detail.RestaurantDetailViewModel
 import com.example.restaurantreviews.ui.edit.RestaurantEditViewModel
 import com.example.restaurantreviews.ui.edit.ReviewEditViewModel
@@ -22,10 +26,15 @@ object AppViewModelProvider {
         initializer { RestaurantDetailViewModel(createSavedStateHandle(), repository()) }
         initializer { RestaurantEditViewModel(createSavedStateHandle(), repository()) }
         initializer { ReviewEditViewModel(createSavedStateHandle(), repository()) }
+        initializer { DiscoverViewModel(placesRepository()) }
+        initializer { PlaceDetailViewModel(createSavedStateHandle(), placesRepository()) }
+        initializer { SettingsViewModel(app(), placesRepository()) }
     }
 }
 
-private fun CreationExtras.repository(): ReviewRepository = (this[APPLICATION_KEY] as ReviewsApp).repository
+private fun CreationExtras.app(): ReviewsApp = this[APPLICATION_KEY] as ReviewsApp
+private fun CreationExtras.repository(): ReviewRepository = app().repository
+private fun CreationExtras.placesRepository(): PlacesRepository = app().placesRepository
 
 /** Reads a Long navigation argument; -1 means "not provided". */
 internal fun SavedStateHandle.longArg(key: String): Long = get<Long>(key) ?: -1L

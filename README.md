@@ -28,7 +28,38 @@ All data is stored on the device in a Room (SQLite) database, so no server is ne
 - The top 3 restaurants by rating, the latest reviews waiting for a reply, and recent negative reviews.
   Tap one to open that restaurant.
 
+**Discover (Google Places)**
+- Find restaurants in Lahore with **Text Search** ("restaurants in Gulberg Lahore", up to 60
+  results with "Load more") or **Nearby Search** (area centre lat/lng + radius, `type=restaurant`).
+- Lahore is split into areas (Gulberg, DHA, Johar Town, Model Town, Bahria Town, Garden Town,
+  Cantt, Township, Iqbal Town, Wapda Town, Walled City) because one search returns limited
+  results. **Scan all areas** searches each one and merges the results without duplicates.
+- **Policy-compliant storage:** only the Google **Place ID** is saved. Names, ratings, reviews
+  and photos are never written to the database; they are fetched fresh when a place is opened.
+- Reviews show **author attribution** (name linked to their profile, photo); photos show their
+  author; lists show the "Google Maps" attribution.
+- **Settings:** enter your Places API key (kept only on the phone), see the package name and
+  SHA-1 needed to restrict the key, and open the Privacy Policy and Terms of Use.
+
 Sample restaurants and reviews are added the first time the app runs.
+
+## Legal
+
+- Privacy Policy: [docs/privacy-policy.md](docs/privacy-policy.md)
+- Terms of Use: [docs/terms-of-use.md](docs/terms-of-use.md)
+
+## Google Places API key
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable
+   billing, and enable **Places API (New)**.
+2. Under **APIs & Services → Credentials**, create an **API key**.
+3. Restrict it: **Android apps** → package `com.example.restaurantreviews`, SHA-1
+   `2D:6B:9E:A1:1C:F6:D7:65:9E:AF:43:72:B7:DA:4F:CC:84:08:3F:B1`. Under **API restrictions**,
+   allow only **Places API (New)**.
+4. In the app, open **Discover → ⚙ Settings**, paste the key, and tap **Save key**.
+
+Do not build the key into the public release APKs: anyone could download an APK and
+extract it.
 
 ## Architecture
 

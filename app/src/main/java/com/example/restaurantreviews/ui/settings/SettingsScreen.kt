@@ -1,0 +1,167 @@
+package com.example.restaurantreviews.ui.settings
+
+import android.app.Application
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.restaurantreviews.data.places.AppSignature
+import com.example.restaurantreviews.data.places.PlacesRepository
+import com.example.restaurantreviews.ui.AppViewModelProvider
+
+object LegalLinks {
+    const val PRIVACY_POLICY = "https://github.com/danishkhan86/rms/blob/main/docs/privacy-policy.md"
+    const val TERMS_OF_USE = "https://github.com/danishkhan86/rms/blob/main/docs/terms-of-use.md"
+    const val GOOGLE_MAPS_TERMS = "https://maps.google.com/help/terms_maps/"
+    const val GOOGLE_PRIVACY = "https://policies.google.com/privacy"
+}
+
+class SettingsViewModel(application: Application, private val places: PlacesRepository) : ViewModel() {
+    val packageName: String = application.packageName
+    val certSha1: String = AppSignature.sha1(application, ":")
+    val savedKey: String get() = places.keyStore.userKey
+    val hasBuiltInKey: Boolean get() = places.keyStore.hasBuiltInKey
+    fun saveKey(value: String) = places.keyStore.save(value)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val uriHandler = LocalUriHandler.current
+    var key by rememberSaveable { mutableStateOf(viewModel.savedKey) }
+    var showKey by remember { mutableStateOf(false) }
+    var savedMessage by remember { mutableStateOf<String?>(null) }
+    val message = savedMessage
+    val supporting: (@Composable () -> Unit)? = if (message != null) {
+        { Text(message) }
+    } else {
+        null
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Settings") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .padding(padding)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Google Places API key", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Needed for the Discover tab. Create one in Google Cloud Console with \"Places API (New)\" enabled. " +
+                    "The key is stored only on this phone." +
+                    if (viewModel.hasBuiltInKey) " A built-in key is used when this field is empty." else "",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedTextField(
+                value = key,
+                onValueChange = { key = it; savedMessage = null },
+                label = { Text("API key") },
+                singleLine = true,
+                visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { showKey = !showKey }) {
+                        Icon(
+                            if (showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            contentDescription = if (showKey) "Hide key" else "Show key",
+                        )
+                    }
+                },
+                supportingText = supporting,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(onClick = {
+                viewModel.saveKey(key)
+                savedMessage = if (key.isBlank()) "Key removed." else "Key saved."
+            }) { Text("Save key") }
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Restrict your key (recommended)", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "In Google Cloud Console → Credentials → your key: choose \"Android apps\" and add:",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text("Package name: ${viewModel.packageName}", style = MaterialTheme.typography.bodySmall)
+                    Text("SHA-1: ${viewModel.certSha1}", style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        "Then under API restrictions allow only \"Places API (New)\".",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+
+            HorizontalDivider()
+            Text("Legal", style = MaterialTheme.typography.titleMedium)
+            LegalItem("Privacy Policy") { uriHandler.openUri(LegalLinks.PRIVACY_POLICY) }
+            LegalItem("Terms of Use") { uriHandler.openUri(LegalLinks.TERMS_OF_USE) }
+            LegalItem("Google Maps Terms of Service") { uriHandler.openUri(LegalLinks.GOOGLE_MAPS_TERMS) }
+            LegalItem("Google Privacy Policy") { uriHandler.openUri(LegalLinks.GOOGLE_PRIVACY) }
+            Text(
+                "Restaurant data in the Discover tab comes from Google Maps. By using it you agree to the Google Maps " +
+                    "Terms of Service. Only Google Place IDs are saved on your device; names, ratings, reviews and photos " +
+                    "are loaded fresh from Google each time.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onBack) { Text("Done") }
+        }
+    }
+}
+
+@Composable
+private fun LegalItem(title: String, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title, color = MaterialTheme.colorScheme.primary) },
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}

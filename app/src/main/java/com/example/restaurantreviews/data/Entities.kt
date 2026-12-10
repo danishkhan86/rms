@@ -62,3 +62,15 @@ data class ReviewWithRestaurant(
     @Embedded val review: Review,
     val restaurantName: String,
 )
+
+/**
+ * A Google place the user bookmarked. Only the Place ID is stored (Google allows
+ * caching Place IDs indefinitely); names, ratings and photos are fetched fresh.
+ */
+@Entity(tableName = "saved_places")
+data class SavedPlace(
+    @PrimaryKey val placeId: String,
+    /** Our own label: which Lahore area search it came from */
+    val areaName: String,
+    val savedAt: Long = System.currentTimeMillis(),
+)

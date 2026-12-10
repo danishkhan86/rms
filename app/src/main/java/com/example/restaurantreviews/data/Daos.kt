@@ -3,6 +3,7 @@ package com.example.restaurantreviews.data
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
@@ -71,4 +72,16 @@ interface ReviewDao {
 
     @Query("UPDATE reviews SET isFlagged = :flagged WHERE id = :id")
     suspend fun setFlagged(id: Long, flagged: Boolean)
+}
+
+@Dao
+interface SavedPlaceDao {
+    @Query("SELECT * FROM saved_places ORDER BY savedAt DESC")
+    fun observeAll(): Flow<List<SavedPlace>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(place: SavedPlace)
+
+    @Query("DELETE FROM saved_places WHERE placeId = :placeId")
+    suspend fun delete(placeId: String)
 }
