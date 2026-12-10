@@ -23,10 +23,19 @@ jobs:
 
       - name: Build APK and run unit tests
         run: |
+          set -o pipefail
           chmod +x gradlew
-          ./gradlew assembleDebug testDebugUnitTest --stacktrace
+          ./gradlew assembleDebug testDebugUnitTest 2>&1 | tee build.log
         env:
           BUILD_NUMBER: ${{ github.run_number }}
+
+      - name: Report build errors
+        if: failure()
+        run: |
+          # Surface compiler/Gradle errors as annotations so they are readable without the full log
+          grep -E "^e: |error:|What went wrong|^> " build.log | head -60 > errors.txt || true
+          msg=$(sed -e 's/%/%25/g' errors.txt | awk 'BEGIN{ORS="%0A"} {print}')
+          echo "::error title=Build errors::${msg}"
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk ReviewManager-v1.0.${{ github.run_number }}.apk
