@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -21,7 +23,7 @@ android {
         // Optional built-in Google Places key for local builds only (local.properties: MAPS_API_KEY=...).
         // Never set it for the public GitHub release APKs: anyone could extract it.
         // Users enter their own key in the app's Settings screen instead.
-        val localProps = java.util.Properties().apply {
+        val localProps = Properties().apply {
             val f = rootProject.file("local.properties")
             if (f.exists()) f.inputStream().use { load(it) }
         }
