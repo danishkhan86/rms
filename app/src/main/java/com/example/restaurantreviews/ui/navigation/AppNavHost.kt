@@ -21,6 +21,7 @@ import androidx.navigation.navArgument
 import com.example.restaurantreviews.ui.dashboard.DashboardScreen
 import com.example.restaurantreviews.ui.discover.DiscoverScreen
 import com.example.restaurantreviews.ui.discover.PlaceDetailScreen
+import com.example.restaurantreviews.ui.osm.OsmDetailScreen
 import com.example.restaurantreviews.ui.settings.SettingsScreen
 import com.example.restaurantreviews.ui.detail.RestaurantDetailScreen
 import com.example.restaurantreviews.ui.edit.RestaurantEditScreen
@@ -33,12 +34,14 @@ object Routes {
     const val DISCOVER = "discover"
     const val PLACE = "place/{placeId}"
     const val SETTINGS = "settings"
+    const val OSM = "osm/{osmId}"
     const val DETAIL = "restaurant/{id}"
     const val EDIT_RESTAURANT = "restaurant_edit?id={id}"
     const val EDIT_REVIEW = "review_edit/{restaurantId}?reviewId={reviewId}"
 
     fun detail(id: Long) = "restaurant/$id"
     fun place(placeId: String) = "place/${Uri.encode(placeId)}"
+    fun osm(osmId: String) = "osm/${Uri.encode(osmId)}"
     fun editRestaurant(id: Long = -1L) = "restaurant_edit?id=$id"
     fun editReview(restaurantId: Long, reviewId: Long = -1L) = "review_edit/$restaurantId?reviewId=$reviewId"
 }
@@ -94,12 +97,20 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         composable(Routes.DISCOVER) {
             DiscoverScreen(
                 onPlaceClick = { navController.navigate(Routes.place(it)) },
+                onOsmRestaurantClick = { navController.navigate(Routes.osm(it)) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 bottomBar = { MainBottomBar(TopLevelTab.DISCOVER) { navController.navigateToTab(it) } },
             )
         }
         composable(Routes.PLACE, arguments = listOf(navArgument("placeId") { type = NavType.StringType })) {
             PlaceDetailScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.OSM, arguments = listOf(navArgument("osmId") { type = NavType.StringType })) {
+            OsmDetailScreen(
+                onBack = { navController.popBackStack() },
+                onOpenGoogleDetails = { navController.navigate(Routes.place(it)) },
+                onOpenMyRestaurant = { navController.navigate(Routes.detail(it)) },
+            )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(onBack = { navController.popBackStack() })

@@ -1,6 +1,6 @@
 # Terms of Use: Review Manager
 
-_Last updated: 10 December 2026_
+_Last updated: 11 December 2026_
 
 By installing or using the Review Manager app ("the app") you agree to these terms.
 
@@ -29,22 +29,29 @@ and the [Google Privacy Policy](https://policies.google.com/privacy).
 - Google content may be incomplete or out of date. Check important details, such
   as opening hours, with the restaurant.
 
-## 4. API key
+## 4. OpenStreetMap data
+
+The free Lahore restaurant list comes from OpenStreetMap. It is © OpenStreetMap
+contributors and available under the
+[Open Database License](https://www.openstreetmap.org/copyright). It may be incomplete
+or out of date.
+
+## 5. API key
 
 To use the Discover tab you supply your own Google Places API key. You are
 responsible for that key, its usage limits and any charges from Google. Restrict
 the key to this app, as described in the app's Settings screen.
 
-## 5. No warranty
+## 6. No warranty
 
 The app is provided "as is", without warranties of any kind. We are not liable for
 any loss arising from its use, including data loss or charges from third-party
 services.
 
-## 6. Changes
+## 7. Changes
 
 These terms may be updated. The latest version is always published at this address.
 
-## 7. Contact
+## 8. Contact
 
 Open an issue at https://github.com/danishkhan86/rms/issues

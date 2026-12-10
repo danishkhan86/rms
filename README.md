@@ -28,7 +28,18 @@ All data is stored on the device in a Room (SQLite) database, so no server is ne
 - The top 3 restaurants by rating, the latest reviews waiting for a reply, and recent negative reviews.
   Tap one to open that restaurant.
 
-**Discover (Google Places)**
+**Discover → Lahore (Free): OpenStreetMap**
+- **Download** every named restaurant, fast food place and cafe in Lahore from OpenStreetMap
+  (Overpass API) in one request: free, no key. The list is saved on the phone and works offline.
+- Search, filter by area and type, open in Google Maps (free Maps URL, no key), and
+  **Add to My Restaurants** to manage reviews.
+- **Link with Google:** an automatic, resumable job that looks up the Google **Place ID**
+  for each OSM restaurant. It uses IDs-only Text Search restricted to about 250 m around the
+  OSM location, and stores only the Place ID. Linked places open directly in Google Maps
+  with their reviews and photos, even after the API trial ends.
+- Shows "© OpenStreetMap contributors" (ODbL).
+
+**Discover → Google (Places API)**
 - Find restaurants in Lahore with **Text Search** ("restaurants in Gulberg Lahore", up to 60
   results with "Load more") or **Nearby Search** (area centre lat/lng + radius, `type=restaurant`).
 - Lahore is split into areas (Gulberg, DHA, Johar Town, Model Town, Bahria Town, Garden Town,

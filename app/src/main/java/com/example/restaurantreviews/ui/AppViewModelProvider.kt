@@ -12,6 +12,8 @@ import com.example.restaurantreviews.data.places.PlacesRepository
 import com.example.restaurantreviews.ui.dashboard.DashboardViewModel
 import com.example.restaurantreviews.ui.discover.DiscoverViewModel
 import com.example.restaurantreviews.ui.discover.PlaceDetailViewModel
+import com.example.restaurantreviews.ui.osm.OsmDetailViewModel
+import com.example.restaurantreviews.ui.osm.OsmListViewModel
 import com.example.restaurantreviews.ui.settings.SettingsViewModel
 import com.example.restaurantreviews.ui.detail.RestaurantDetailViewModel
 import com.example.restaurantreviews.ui.edit.RestaurantEditViewModel
@@ -29,6 +31,10 @@ object AppViewModelProvider {
         initializer { DiscoverViewModel(placesRepository()) }
         initializer { PlaceDetailViewModel(createSavedStateHandle(), placesRepository()) }
         initializer { SettingsViewModel(app(), placesRepository()) }
+        initializer { OsmListViewModel(app().osmRepository, placesRepository().keyStore) }
+        initializer {
+            OsmDetailViewModel(createSavedStateHandle(), app().osmRepository, repository(), placesRepository().keyStore)
+        }
     }
 }
 

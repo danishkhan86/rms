@@ -48,6 +48,33 @@ class PlacesApi(private val context: Context, private val keyStore: ApiKeyStore)
             .optJSONArray("places").objects().map(::parseSummary)
     }
 
+    /**
+     * Finds the Google Place ID for a restaurant we already know from OpenStreetMap.
+     * Only "places.id" is requested (IDs-only, the cheapest Text Search tier), and the
+     * search is restricted to a ~250 m box around the OSM location.
+     */
+    suspend fun findPlaceId(name: String, latitude: Double, longitude: Double): String? = withContext(Dispatchers.IO) {
+        val dLat = 0.0025
+        val dLng = 0.003
+        val body = JSONObject().apply {
+            put("textQuery", "$name, Lahore")
+            put("pageSize", 1)
+            put("languageCode", "en")
+            put("regionCode", "PK")
+            put(
+                "locationRestriction",
+                JSONObject().put(
+                    "rectangle",
+                    JSONObject()
+                        .put("low", JSONObject().put("latitude", latitude - dLat).put("longitude", longitude - dLng))
+                        .put("high", JSONObject().put("latitude", latitude + dLat).put("longitude", longitude + dLng)),
+                ),
+            )
+        }
+        request("POST", "$BASE/places:searchText", "places.id", body)
+            .optJSONArray("places").objects().firstOrNull()?.optString("id")?.ifBlank { null }
+    }
+
     /** Small, cheaper lookup used for the saved-places list. */
     suspend fun summary(placeId: String): PlaceSummary = withContext(Dispatchers.IO) {
         parseSummary(request("GET", placeUrl(placeId), SUMMARY_FIELDS, null))

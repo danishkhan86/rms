@@ -55,11 +55,13 @@ import com.example.restaurantreviews.ui.AppViewModelProvider
 import com.example.restaurantreviews.ui.components.EmptyState
 import com.example.restaurantreviews.ui.components.RatingStars
 import com.example.restaurantreviews.ui.components.formatRating
+import com.example.restaurantreviews.ui.osm.OsmListTab
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoverScreen(
     onPlaceClick: (String) -> Unit,
+    onOsmRestaurantClick: (String) -> Unit,
     onOpenSettings: () -> Unit,
     bottomBar: @Composable () -> Unit,
     viewModel: DiscoverViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -88,16 +90,17 @@ fun DiscoverScreen(
                 .fillMaxSize()
         ) {
             TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Search") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Saved (${saved.size})") })
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Lahore (Free)") })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Google") })
+                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Saved (${saved.size})") })
             }
-            if (!hasKey) {
+            if (!hasKey && tab != 0) {
                 MissingKeyCard(onOpenSettings)
             }
-            if (tab == 0) {
-                SearchTab(viewModel, savedIds, enabled = hasKey, onPlaceClick = onPlaceClick)
-            } else {
-                SavedTab(viewModel, saved.map { it.placeId to it.areaName }, onPlaceClick)
+            when (tab) {
+                0 -> OsmListTab(onRestaurantClick = onOsmRestaurantClick, onOpenSettings = onOpenSettings)
+                1 -> SearchTab(viewModel, savedIds, enabled = hasKey, onPlaceClick = onPlaceClick)
+                else -> SavedTab(viewModel, saved.map { it.placeId to it.areaName }, onPlaceClick)
             }
         }
     }
