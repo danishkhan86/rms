@@ -7,6 +7,10 @@ on:
       - "docs/**"
       - "README.md"
       - "CLAUDE.md"
+      - "issue-queue/**"
+      - ".github/scripts/**"
+      - ".github/workflows/create-issues.yml"
+      - ".github/ISSUE_TEMPLATE/**"
   workflow_dispatch:
 
 permissions:

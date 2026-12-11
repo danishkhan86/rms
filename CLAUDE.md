@@ -12,23 +12,25 @@
 - Google Places policy: store only Place IDs; fetch names, ratings, reviews and photos fresh;
   always show review/photo author attribution and "Google Maps" attribution.
 
-## Issue workflow (docs/ISSUES.md)
+## Issue workflow (real GitHub Issues, created through a queue)
 - The user dictates issues in chat (often by voice, so text may be garbled Hindi/Urdu; ask if unclear).
-  Claude cannot create GitHub Issues here (token only allows git push), so the list lives in
-  `docs/ISSUES.md`. Changes under docs/ do not trigger an APK build.
-- Adding: give each issue the next number (#N, update "Next number"), put it under "## Open" as
-  `### #N [urgent] Title` (tag only if urgent) with bullets: Type (Bug/Feature), Added (date),
-  Detail (clear English summary + the user's own words in Roman Urdu if helpful), Screenshot
-  (copy any attached image into `docs/issue-images/N-1.jpg` and link it). Commit "Add issues #N..#M"
-  and push. Confirm back to the user in Roman Urdu with the numbers and a one-line summary of each.
+  This session's token can push but cannot call the Issues API, so issues are created by
+  `.github/workflows/create-issues.yml`: Claude writes one file per issue in `issue-queue/`
+  (name like `20261211-01-short-title.md`) and pushes. The workflow creates the GitHub Issue
+  (labels bug/feature/urgent) and deletes the file in a bot commit, so `git pull` before the next change.
+- File format: front matter `title:` and `labels:` (bug or feature, plus urgent if asked), then a
+  clear English description plus the user's own words in Roman Urdu. Screenshots: copy into
+  `docs/issue-images/` in the same push and embed with
+  `https://raw.githubusercontent.com/danishkhan86/rms/main/docs/issue-images/<file>`.
+- After pushing, wait for the "Create issues from queue" run, then read the new issue numbers with
+  `curl -s "https://api.github.com/repos/danishkhan86/rms/issues?state=open&per_page=100"` and confirm
+  them to the user in Roman Urdu (number + one-line summary).
 - Work on issues **only when the user asks**, and pick exactly as many as they say
-  (e.g. "5 issues uthao"). No scheduled runs. Order: urgent first, then oldest first.
-- Commit each fix as `Issue #N: <short summary>` so it appears in the release notes
-  (built from commit messages). Then move the issue to "## Done" with "Fixed in vX.Y.Z" once the
-  release exists (a docs-only commit).
-- If an issue is unclear or cannot be done, leave it open, add a "Question:" bullet, and ask the user.
-- Also check https://github.com/danishkhan86/rms/issues (public API, no auth) in case the user
-  added any there; treat them the same way (commit with `Fixes #N` closes GitHub issues).
+  (e.g. "5 issues uthao"). No scheduled runs. Order: label `urgent` first, then oldest first.
+  Skip entries that have a `pull_request` key. Read comments and images too.
+- Commit each fix as `Fixes #N: <short summary>` so GitHub closes the issue when it reaches `main`
+  and the release notes (built from commit messages) list it.
+- If an issue is unclear or cannot be done, do not close it; ask the user in chat.
 - After pushing code, wait for the GitHub Actions build. If it fails, read the "Build errors" annotation:
   `https://api.github.com/repos/danishkhan86/rms/check-runs/<job id>/annotations`
   Fix and push again, then give the user the new release link and a per-issue summary.
