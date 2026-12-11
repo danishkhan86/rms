@@ -3,6 +3,8 @@ package com.example.restaurantreviews.data.osm
 import com.example.restaurantreviews.data.places.LahoreAreas
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -18,38 +20,79 @@ import kotlin.math.sqrt
 class OverpassApi {
 
     suspend fun fetchLahore(): List<OsmRestaurant> = withContext(Dispatchers.IO) {
-        var lastError: Exception? = null
+        val problems = mutableListOf<String>()
         for (endpoint in ENDPOINTS) {
-            try {
-                return@withContext parse(post(endpoint, QUERY))
-            } catch (e: IOException) {
-                lastError = e
+            for (attempt in 0..1) {
+                try {
+                    val body = get(endpoint, QUERY).trimStart()
+                    if (!body.startsWith("{")) {
+                        // Overpass sends an XML/HTML page when it is busy or the request failed
+                        throw IOException(describeNonJson(body))
+                    }
+                    val json = JSONObject(body)
+                    val remark = json.optString("remark")
+                    val elements = json.optJSONArray("elements")
+                    if (remark.contains("error", ignoreCase = true) && (elements == null || elements.length() == 0)) {
+                        throw IOException("server busy: ${remark.take(120)}")
+                    }
+                    val list = parse(json)
+                    if (list.isNotEmpty()) return@withContext list
+                    throw IOException("server returned no restaurants")
+                } catch (e: IOException) {
+                    problems += "${hostOf(endpoint)}: ${e.message}"
+                } catch (e: JSONException) {
+                    problems += "${hostOf(endpoint)}: unreadable response"
+                }
+                if (attempt == 0) delay(3_000)
             }
         }
-        throw IOException("Could not reach OpenStreetMap. Check your internet and try again. (${lastError?.message})")
+        throw IOException(
+            "OpenStreetMap servers are busy or unreachable. Please try again in a few minutes.\n" +
+                problems.takeLast(4).joinToString("\n")
+        )
     }
 
-    private fun post(endpoint: String, query: String): String {
-        val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
+    private fun get(endpoint: String, query: String): String {
+        val url = endpoint + "?data=" + URLEncoder.encode(query, "UTF-8")
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
             connectTimeout = 20_000
             readTimeout = 180_000
-            doOutput = true
-            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=utf-8")
-            setRequestProperty("User-Agent", "ReviewManager-Android/1.0")
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "ReviewManager-Android/1.0 (restaurant list for Lahore)")
         }
         try {
-            conn.outputStream.use { it.write(("data=" + URLEncoder.encode(query, "UTF-8")).toByteArray()) }
             val code = conn.responseCode
-            if (code !in 200..299) throw IOException("OpenStreetMap server returned HTTP $code")
+            if (code !in 200..299) {
+                throw IOException(
+                    when (code) {
+                        429 -> "too many requests (HTTP 429)"
+                        504 -> "server timeout (HTTP 504)"
+                        else -> "HTTP $code"
+                    }
+                )
+            }
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()
         }
     }
 
-    private fun parse(body: String): List<OsmRestaurant> {
-        val elements = JSONObject(body).optJSONArray("elements") ?: return emptyList()
+    /** Pulls a short human-readable reason out of an Overpass XML/HTML error page. */
+    private fun describeNonJson(body: String): String {
+        val remark = Regex("<remark>(.*?)</remark>", RegexOption.DOT_MATCHES_ALL).find(body)?.groupValues?.get(1)
+        val text = (remark ?: body)
+            .replace(Regex("<[^>]+>"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        return "server sent an error page: " + text.take(120).ifBlank { "no details" }
+    }
+
+    private fun hostOf(url: String) = runCatching { URL(url).host }.getOrDefault(url)
+
+    private fun parse(json: JSONObject): List<OsmRestaurant> {
+        val elements = json.optJSONArray("elements") ?: return emptyList()
         val now = System.currentTimeMillis()
         val result = ArrayList<OsmRestaurant>(elements.length())
         for (i in 0 until elements.length()) {
@@ -90,8 +133,11 @@ class OverpassApi {
     }
 
     companion object {
+        /** Public Overpass instances listed on the OpenStreetMap wiki; tried in order. */
         private val ENDPOINTS = listOf(
             "https://overpass-api.de/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
             "https://overpass.kumi.systems/api/interpreter",
         )
 
