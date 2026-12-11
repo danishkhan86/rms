@@ -12,20 +12,23 @@
 - Google Places policy: store only Place IDs; fetch names, ratings, reviews and photos fresh;
   always show review/photo author attribution and "Google Maps" attribution.
 
-## Issue workflow (GitHub Issues)
-- The user adds issues at https://github.com/danishkhan86/rms/issues (bug or feature templates,
-  written in Roman Urdu/Hindi/English, often with screenshots).
+## Issue workflow (docs/ISSUES.md)
+- The user dictates issues in chat (often by voice, so text may be garbled Hindi/Urdu; ask if unclear).
+  Claude cannot create GitHub Issues here (token only allows git push), so the list lives in
+  `docs/ISSUES.md`. Changes under docs/ do not trigger an APK build.
+- Adding: give each issue the next number (#N, update "Next number"), put it under "## Open" as
+  `### #N [urgent] Title` (tag only if urgent) with bullets: Type (Bug/Feature), Added (date),
+  Detail (clear English summary + the user's own words in Roman Urdu if helpful), Screenshot
+  (copy any attached image into `docs/issue-images/N-1.jpg` and link it). Commit "Add issues #N..#M"
+  and push. Confirm back to the user in Roman Urdu with the numbers and a one-line summary of each.
 - Work on issues **only when the user asks**, and pick exactly as many as they say
-  (e.g. "5 issues uthao"). No scheduled runs.
-- Read open issues with the public API (no auth needed):
-  `curl -s "https://api.github.com/repos/danishkhan86/rms/issues?state=open&per_page=100&sort=created&direction=asc"`
-  (skip entries that have a `pull_request` key). Also read each issue's comments and images.
-- Pick order: issues with "urgent" in the title or an `urgent` label first, then oldest first.
-- Commit with `Fixes #N: <short summary>` in the commit message (one issue per commit where
-  practical) so GitHub closes the issue when it reaches `main`. Release notes are built from
-  commit messages automatically.
-- If an issue is unclear or cannot be done, do not close it. Report back to the user (in Roman Urdu)
-  what is needed. The GitHub API token here may not allow commenting on issues.
-- After pushing, wait for the GitHub Actions build. If it fails, read the "Build errors" annotation:
+  (e.g. "5 issues uthao"). No scheduled runs. Order: urgent first, then oldest first.
+- Commit each fix as `Issue #N: <short summary>` so it appears in the release notes
+  (built from commit messages). Then move the issue to "## Done" with "Fixed in vX.Y.Z" once the
+  release exists (a docs-only commit).
+- If an issue is unclear or cannot be done, leave it open, add a "Question:" bullet, and ask the user.
+- Also check https://github.com/danishkhan86/rms/issues (public API, no auth) in case the user
+  added any there; treat them the same way (commit with `Fixes #N` closes GitHub issues).
+- After pushing code, wait for the GitHub Actions build. If it fails, read the "Build errors" annotation:
   `https://api.github.com/repos/danishkhan86/rms/check-runs/<job id>/annotations`
   Fix and push again, then give the user the new release link and a per-issue summary.
