@@ -7,14 +7,17 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.restaurantreviews.data.SavedPlace
-import com.example.restaurantreviews.data.places.LahoreArea
-import com.example.restaurantreviews.data.places.LahoreAreas
+import com.example.restaurantreviews.data.city.CityRepository
+import com.example.restaurantreviews.data.places.SearchArea
 import com.example.restaurantreviews.data.places.PlaceSummary
 import com.example.restaurantreviews.data.places.PlacesRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -26,7 +29,8 @@ enum class SearchMode(val label: String) {
 }
 
 data class DiscoverUiState(
-    val area: LahoreArea = LahoreAreas.all.first(),
+    /** Null = the first area of the current city */
+    val area: SearchArea? = null,
     val mode: SearchMode = SearchMode.TEXT,
     val results: List<PlaceSummary> = emptyList(),
     /** place ID -> area it was found in (our own label, used when saving) */
@@ -46,9 +50,26 @@ sealed interface SavedSummary {
     data class Failed(val message: String) : SavedSummary
 }
 
-class DiscoverViewModel(private val repository: PlacesRepository) : ViewModel() {
+@OptIn(ExperimentalCoroutinesApi::class)
+class DiscoverViewModel(
+    private val repository: PlacesRepository,
+    private val cities: CityRepository,
+) : ViewModel() {
     var state by mutableStateOf(DiscoverUiState())
         private set
+
+    val cityName: String? get() = cities.selectedCity.value?.name
+
+    /** The whole city plus its busiest neighbourhoods. */
+    val areas: StateFlow<List<SearchArea>> = cities.selectedCity
+        .flatMapLatest { city ->
+            if (city == null) flowOf(emptyList())
+            else cities.observeAreas(city.id).map { counts -> cities.googleAreas(city, counts) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The area to search: the one picked, or the first (whole city). */
+    fun currentArea(): SearchArea? = state.area?.takeIf { it in areas.value } ?: areas.value.firstOrNull()
 
     val hasKey: StateFlow<Boolean> = repository.keyStore.key
         .map { it.isNotBlank() }
@@ -65,12 +86,15 @@ class DiscoverViewModel(private val repository: PlacesRepository) : ViewModel() 
 
     private var searchJob: Job? = null
 
-    fun selectArea(area: LahoreArea) { state = state.copy(area = area) }
+    fun selectArea(area: SearchArea) { state = state.copy(area = area) }
     fun selectMode(mode: SearchMode) { state = state.copy(mode = mode) }
     fun dismissError() { state = state.copy(error = null) }
 
     fun search() {
-        val area = state.area
+        val area = currentArea() ?: run {
+            state = state.copy(error = "Choose your city first (Restaurants → city name at the top).")
+            return
+        }
         val mode = state.mode
         searchJob?.cancel()
         state = state.copy(isLoading = true, error = null, scanProgress = null)
@@ -95,7 +119,7 @@ class DiscoverViewModel(private val repository: PlacesRepository) : ViewModel() 
 
     fun loadMore() {
         val token = state.nextPageToken ?: return
-        val area = state.area
+        val area = currentArea() ?: return
         if (state.isLoadingMore) return
         state = state.copy(isLoadingMore = true, error = null)
         viewModelScope.launch {
@@ -115,16 +139,21 @@ class DiscoverViewModel(private val repository: PlacesRepository) : ViewModel() 
         }
     }
 
-    /** Runs a text search in every Lahore area and merges the results without duplicates. */
+    /** Runs a text search in every area of the city and merges the results without duplicates. */
     fun scanAllAreas() {
+        val all = areas.value
+        if (all.isEmpty()) {
+            state = state.copy(error = "Choose your city first.")
+            return
+        }
         searchJob?.cancel()
         state = state.copy(isLoading = true, error = null, results = emptyList(), areaOf = emptyMap(), nextPageToken = null)
         searchJob = viewModelScope.launch {
             val merged = LinkedHashMap<String, PlaceSummary>()
             val areaOf = HashMap<String, String>()
             var failures = 0
-            LahoreAreas.all.forEachIndexed { index, area ->
-                state = state.copy(scanProgress = "Searching ${area.name} (${index + 1}/${LahoreAreas.all.size})…")
+            all.forEachIndexed { index, area ->
+                state = state.copy(scanProgress = "Searching ${area.name} (${index + 1}/${all.size})…")
                 try {
                     repository.api.textSearch(area).places.forEach { place ->
                         if (merged.putIfAbsent(place.id, place) == null) areaOf[place.id] = area.name
@@ -138,7 +167,7 @@ class DiscoverViewModel(private val repository: PlacesRepository) : ViewModel() 
             state = state.copy(
                 isLoading = false,
                 scanProgress = null,
-                resultsLabel = "All Lahore areas · ${merged.size} unique restaurants",
+                resultsLabel = "All areas · ${merged.size} unique restaurants",
             )
         }
     }
@@ -146,7 +175,7 @@ class DiscoverViewModel(private val repository: PlacesRepository) : ViewModel() 
     fun toggleSave(place: PlaceSummary) {
         viewModelScope.launch {
             if (place.id in savedIds.value) repository.remove(place.id)
-            else repository.save(place.id, state.areaOf[place.id] ?: state.area.name)
+            else repository.save(place.id, state.areaOf[place.id] ?: currentArea()?.name ?: "Saved")
         }
     }
 

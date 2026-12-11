@@ -1,12 +1,16 @@
 package com.example.restaurantreviews.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "restaurants")
+@Entity(
+    tableName = "restaurants",
+    indices = [Index(value = ["cityId", "osmId"], unique = true)],
+)
 data class Restaurant(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -16,7 +20,39 @@ data class Restaurant(
     /** 1..4, rendered as $ .. $$$$ */
     val priceLevel: Int = 2,
     val createdAt: Long = System.currentTimeMillis(),
-)
+    /** City this restaurant was downloaded for; null = added by hand (shown in every city) */
+    val cityId: String? = null,
+    /** OpenStreetMap id, e.g. "node/123" (OSM data, ODbL licence) */
+    val osmId: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    /** OSM amenity: restaurant, fast_food, cafe, food_court */
+    val kind: String? = null,
+    /** Neighbourhood / suburb name */
+    val area: String? = null,
+    val website: String? = null,
+    val openingHours: String? = null,
+    /** Google Place ID: the only Google data we store (allowed indefinitely) */
+    val googlePlaceId: String? = null,
+    /** GOOGLE_NOT_CHECKED / GOOGLE_LINKED / GOOGLE_NO_MATCH */
+    @ColumnInfo(defaultValue = "0") val googleStatus: Int = GOOGLE_NOT_CHECKED,
+    val googleCheckedAt: Long? = null,
+) {
+    companion object {
+        const val GOOGLE_NOT_CHECKED = 0
+        const val GOOGLE_LINKED = 1
+        const val GOOGLE_NO_MATCH = 2
+    }
+}
+
+fun kindLabel(kind: String?): String? = when (kind) {
+    null, "" -> null
+    "restaurant" -> "Restaurant"
+    "fast_food" -> "Fast food"
+    "cafe" -> "Cafe"
+    "food_court" -> "Food court"
+    else -> kind.replace('_', ' ').replaceFirstChar { it.uppercase() }
+}
 
 @Entity(
     tableName = "reviews",
@@ -74,3 +110,27 @@ data class SavedPlace(
     val areaName: String,
     val savedAt: Long = System.currentTimeMillis(),
 )
+
+/** A city the user picked (from location or search), with its bounding box from OpenStreetMap. */
+@Entity(tableName = "cities")
+data class City(
+    @PrimaryKey val id: String,
+    val name: String,
+    val country: String,
+    val countryCode: String,
+    val south: Double,
+    val west: Double,
+    val north: Double,
+    val east: Double,
+    val latitude: Double,
+    val longitude: Double,
+    /** JSON array of {name, lat, lon}: neighbourhoods found in OSM */
+    val areasJson: String = "[]",
+    val downloadedAt: Long? = null,
+) {
+    val label: String get() = if (country.isBlank()) name else "$name, $country"
+}
+
+data class CityStats(val total: Int, val linked: Int?, val noMatch: Int?)
+
+data class AreaCount(val name: String, val restaurantCount: Int)

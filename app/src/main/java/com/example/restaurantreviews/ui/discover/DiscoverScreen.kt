@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Delete
@@ -49,21 +50,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.restaurantreviews.data.places.LahoreAreas
 import com.example.restaurantreviews.data.places.PlaceSummary
 import com.example.restaurantreviews.ui.AppViewModelProvider
 import com.example.restaurantreviews.ui.components.EmptyState
 import com.example.restaurantreviews.ui.components.RatingStars
 import com.example.restaurantreviews.ui.components.formatRating
-import com.example.restaurantreviews.ui.osm.OsmListTab
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiscoverScreen(
     onPlaceClick: (String) -> Unit,
-    onOsmRestaurantClick: (String) -> Unit,
     onOpenSettings: () -> Unit,
-    bottomBar: @Composable () -> Unit,
+    onBack: () -> Unit,
     viewModel: DiscoverViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
@@ -74,7 +72,12 @@ fun DiscoverScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Discover Lahore") },
+                title = { Text("Google search" + (viewModel.cityName?.let { " · $it" } ?: "")) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = "Settings")
@@ -82,7 +85,6 @@ fun DiscoverScreen(
                 },
             )
         },
-        bottomBar = bottomBar,
     ) { padding ->
         Column(
             Modifier
@@ -90,17 +92,16 @@ fun DiscoverScreen(
                 .fillMaxSize()
         ) {
             TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Lahore (Free)") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Google") })
-                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Saved (${saved.size})") })
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Search") })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Saved (${saved.size})") })
             }
-            if (!hasKey && tab != 0) {
+            if (!hasKey) {
                 MissingKeyCard(onOpenSettings)
             }
-            when (tab) {
-                0 -> OsmListTab(onRestaurantClick = onOsmRestaurantClick, onOpenSettings = onOpenSettings)
-                1 -> SearchTab(viewModel, savedIds, enabled = hasKey, onPlaceClick = onPlaceClick)
-                else -> SavedTab(viewModel, saved.map { it.placeId to it.areaName }, onPlaceClick)
+            if (tab == 0) {
+                SearchTab(viewModel, savedIds, enabled = hasKey, onPlaceClick = onPlaceClick)
+            } else {
+                SavedTab(viewModel, saved.map { it.placeId to it.areaName }, onPlaceClick)
             }
         }
     }
@@ -137,6 +138,8 @@ private fun SearchTab(
     onPlaceClick: (String) -> Unit,
 ) {
     val state = viewModel.state
+    val areas by viewModel.areas.collectAsStateWithLifecycle()
+    val current = viewModel.currentArea()
     LazyColumn(
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -151,9 +154,9 @@ private fun SearchTab(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(LahoreAreas.all) { area ->
+                items(areas) { area ->
                     FilterChip(
-                        selected = area == state.area,
+                        selected = area == current,
                         onClick = { viewModel.selectArea(area) },
                         label = { Text(area.name) },
                     )
@@ -171,9 +174,16 @@ private fun SearchTab(
                     )
                 }
             }
-            Text(
-                if (state.mode == SearchMode.TEXT) "Query: \"${state.area.textQuery}\" (up to 60 results)"
-                else "Restaurants within ${(state.area.radiusMeters / 1000).let { "%.1f".format(it) }} km of ${state.area.name} centre (max 20)",
+            if (current == null) {
+                Text(
+                    "Choose your city first (Restaurants → city name at the top).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            } else Text(
+                if (state.mode == SearchMode.TEXT) "Query: \"${current.textQuery}\" (up to 60 results)"
+                else "Restaurants within ${(current.radiusMeters / 1000).let { "%.1f".format(it) }} km of ${current.name} centre (max 20)",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -182,8 +192,8 @@ private fun SearchTab(
                 Modifier.padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(onClick = viewModel::search, enabled = enabled && !state.isLoading) {
-                    Text("Search ${state.area.name}")
+                Button(onClick = viewModel::search, enabled = enabled && !state.isLoading && current != null) {
+                    Text("Search ${current?.name ?: ""}")
                 }
                 OutlinedButton(onClick = viewModel::scanAllAreas, enabled = enabled && !state.isLoading) {
                     Text("Scan all areas")
@@ -234,7 +244,7 @@ private fun SearchTab(
             item {
                 EmptyState(
                     icon = Icons.Filled.TravelExplore,
-                    title = "Find restaurants in Lahore",
+                    title = "Search Google Maps",
                     message = "Pick an area and search, or scan all areas at once. Save places to keep them in your list.",
                 )
             }

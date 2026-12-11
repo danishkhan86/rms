@@ -1,9 +1,9 @@
 # Privacy Policy: Review Manager
 
-_Last updated: 11 December 2026_
+_Last updated: 11 December 2026 (v2)_
 
 Review Manager ("the app") is an Android app for managing restaurant reviews and
-finding restaurants in Lahore. This policy explains what data the app handles.
+finding restaurants in any city. This policy explains what data the app handles.
 
 ## Data stored on your device
 
@@ -13,10 +13,11 @@ finding restaurants in Lahore. This policy explains what data the app handles.
 - **Saved places:** when you save a place from the Discover tab, the app stores
   only its Google **Place ID**, the Lahore area name, and the date you saved it.
   It does not store names, ratings, reviews or photos from Google.
-- **Lahore restaurant list from OpenStreetMap:** names, locations, cuisine, phone
-  numbers, websites and opening hours of restaurants, published by OpenStreetMap under
-  the Open Database License. This is public business data, stored on your phone so the
-  list works offline. It is not personal data about you.
+- **Cities you choose** (name, country and map area).
+- **Restaurant lists from OpenStreetMap** for those cities: names, locations, cuisine,
+  phone numbers, websites and opening hours, published by OpenStreetMap under the Open
+  Database License. This is public business data, stored on your phone so the list
+  works offline. It is not personal data about you.
 - **Google Place IDs** found for those restaurants, if you use "Link with Google".
 - **Your Google Places API key**, if you enter one in Settings. It is kept on your phone
   and is sent only to Google with your search requests.
@@ -24,12 +25,21 @@ finding restaurants in Lahore. This policy explains what data the app handles.
 We do not run our own servers, and the app has no analytics, advertising or
 tracking.
 
+## Location
+
+If you allow it, the app reads your **approximate location** (network-based, not exact GPS)
+once, to pick your city. The coordinates are sent to OpenStreetMap's Nominatim service to
+find the city name, and are not stored. You can refuse and choose your city by name instead.
+
 ## Data sent to OpenStreetMap
 
-When you tap **Download** or **Update** in Discover → Lahore (Free), the app requests
-the restaurant list from a public OpenStreetMap Overpass server (overpass-api.de, or
-overpass.kumi.systems if the first is unavailable). The server receives your IP address
-and the request. See the [OSMF Privacy Policy](https://osmfoundation.org/wiki/Privacy_Policy).
+- **City search and location lookup:** your search text, or your approximate coordinates,
+  go to nominatim.openstreetmap.org.
+- **Restaurant download:** the city's map area goes to a public Overpass server
+  (overpass-api.de, or a public mirror if it is busy).
+
+These servers receive your IP address with the request. See the
+[OSMF Privacy Policy](https://osmfoundation.org/wiki/Privacy_Policy).
 
 ## Data sent to Google
 
@@ -41,7 +51,7 @@ and asks Google only for the matching Place ID. Google
 also receives your device's IP address, as with any internet request. Google's use of
 this data is governed by the [Google Privacy Policy](https://policies.google.com/privacy).
 
-The app does **not** access your device's location (GPS).
+Your location is never sent to Google.
 
 ## Deleting your data
 

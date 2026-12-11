@@ -4,8 +4,9 @@ import android.app.Application
 import com.example.restaurantreviews.data.AppDatabase
 import com.example.restaurantreviews.data.ReviewRepository
 import com.example.restaurantreviews.data.SampleData
-import com.example.restaurantreviews.data.osm.OsmRepository
-import com.example.restaurantreviews.data.osm.OverpassApi
+import com.example.restaurantreviews.data.city.CityRepository
+import com.example.restaurantreviews.data.city.NominatimApi
+import com.example.restaurantreviews.data.city.OverpassApi
 import com.example.restaurantreviews.data.places.ApiKeyStore
 import com.example.restaurantreviews.data.places.PlacesApi
 import com.example.restaurantreviews.data.places.PlacesRepository
@@ -20,7 +21,7 @@ class ReviewsApp : Application() {
         private set
     lateinit var placesRepository: PlacesRepository
         private set
-    lateinit var osmRepository: OsmRepository
+    lateinit var cityRepository: CityRepository
         private set
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -32,7 +33,9 @@ class ReviewsApp : Application() {
         val keyStore = ApiKeyStore(this)
         val placesApi = PlacesApi(this, keyStore)
         placesRepository = PlacesRepository(placesApi, keyStore, db.savedPlaceDao())
-        osmRepository = OsmRepository(db, db.osmRestaurantDao(), OverpassApi(), placesApi, appScope)
+        cityRepository = CityRepository(
+            this, db, db.cityDao(), db.restaurantDao(), OverpassApi(), NominatimApi(), placesApi, appScope,
+        )
 
         val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
         if (!prefs.getBoolean("seeded", false)) {

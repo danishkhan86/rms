@@ -12,8 +12,7 @@ import com.example.restaurantreviews.data.places.PlacesRepository
 import com.example.restaurantreviews.ui.dashboard.DashboardViewModel
 import com.example.restaurantreviews.ui.discover.DiscoverViewModel
 import com.example.restaurantreviews.ui.discover.PlaceDetailViewModel
-import com.example.restaurantreviews.ui.osm.OsmDetailViewModel
-import com.example.restaurantreviews.ui.osm.OsmListViewModel
+import com.example.restaurantreviews.ui.city.CityPickerViewModel
 import com.example.restaurantreviews.ui.settings.SettingsViewModel
 import com.example.restaurantreviews.ui.detail.RestaurantDetailViewModel
 import com.example.restaurantreviews.ui.edit.RestaurantEditViewModel
@@ -23,18 +22,15 @@ import com.example.restaurantreviews.ui.restaurants.RestaurantListViewModel
 /** Creates every ViewModel with the repository (and nav arguments via SavedStateHandle). */
 object AppViewModelProvider {
     val Factory = viewModelFactory {
-        initializer { RestaurantListViewModel(repository()) }
+        initializer { RestaurantListViewModel(repository(), app().cityRepository, placesRepository().keyStore) }
         initializer { DashboardViewModel(repository()) }
-        initializer { RestaurantDetailViewModel(createSavedStateHandle(), repository()) }
+        initializer { RestaurantDetailViewModel(createSavedStateHandle(), repository(), placesRepository().keyStore) }
         initializer { RestaurantEditViewModel(createSavedStateHandle(), repository()) }
         initializer { ReviewEditViewModel(createSavedStateHandle(), repository()) }
-        initializer { DiscoverViewModel(placesRepository()) }
+        initializer { DiscoverViewModel(placesRepository(), app().cityRepository) }
         initializer { PlaceDetailViewModel(createSavedStateHandle(), placesRepository()) }
         initializer { SettingsViewModel(app(), placesRepository()) }
-        initializer { OsmListViewModel(app().osmRepository, placesRepository().keyStore) }
-        initializer {
-            OsmDetailViewModel(createSavedStateHandle(), app().osmRepository, repository(), placesRepository().keyStore)
-        }
+        initializer { CityPickerViewModel(app().cityRepository) }
     }
 }
 

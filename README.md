@@ -28,29 +28,23 @@ All data is stored on the device in a Room (SQLite) database, so no server is ne
 - The top 3 restaurants by rating, the latest reviews waiting for a reply, and recent negative reviews.
   Tap one to open that restaurant.
 
-**Discover → Lahore (Free): OpenStreetMap**
-- **Download** every named restaurant, fast food place and cafe in Lahore from OpenStreetMap
-  (Overpass API) in one request: free, no key. The list is saved on the phone and works offline.
-- Search, filter by area and type, open in Google Maps (free Maps URL, no key), and
-  **Add to My Restaurants** to manage reviews.
-- **Link with Google:** an automatic, resumable job that looks up the Google **Place ID**
-  for each OSM restaurant. It uses IDs-only Text Search restricted to about 250 m around the
-  OSM location, and stores only the Place ID. Linked places open directly in Google Maps
-  with their reviews and photos, even after the API trial ends.
-- Shows "© OpenStreetMap contributors" (ODbL).
+**Any city, any country (free, OpenStreetMap)**
+- On first launch the app asks for approximate location and picks your city
+  (OpenStreetMap Nominatim reverse lookup). You can also search any city by name.
+- Downloads every named restaurant, fast food place and cafe in the city (Overpass API, free,
+  no key), plus its neighbourhoods. Restaurants are grouped into areas automatically.
+- Downloaded restaurants go straight into the **Restaurants** list, so each one can get reviews,
+  replies and flags. Lists work offline. "© OpenStreetMap contributors" is shown.
+- **Link with Google** (⋮ menu): a resumable job that finds each restaurant's Google **Place ID**
+  with IDs-only Text Search near its OSM location. Only the Place ID is stored. The free
+  "Open in Google Maps" link then opens the exact place with its Google reviews and photos.
 
-**Discover → Google (Places API)**
-- Find restaurants in Lahore with **Text Search** ("restaurants in Gulberg Lahore", up to 60
-  results with "Load more") or **Nearby Search** (area centre lat/lng + radius, `type=restaurant`).
-- Lahore is split into areas (Gulberg, DHA, Johar Town, Model Town, Bahria Town, Garden Town,
-  Cantt, Township, Iqbal Town, Wapda Town, Walled City) because one search returns limited
-  results. **Scan all areas** searches each one and merges the results without duplicates.
-- **Policy-compliant storage:** only the Google **Place ID** is saved. Names, ratings, reviews
-  and photos are never written to the database; they are fetched fresh when a place is opened.
-- Reviews show **author attribution** (name linked to their profile, photo); photos show their
-  author; lists show the "Google Maps" attribution.
-- **Settings:** enter your Places API key (kept only on the phone), see the package name and
-  SHA-1 needed to restrict the key, and open the Privacy Policy and Terms of Use.
+**Google search (🔍 icon, needs API key)**
+- Text Search ("restaurants in <area>, <city>", up to 60 results) or Nearby Search
+  (lat/lng + radius, `type=restaurant`) over the city and its busiest neighbourhoods.
+  **Scan all areas** merges them without duplicates.
+- Only Place IDs are saved. Details, reviews and photos are fetched fresh and shown with
+  author attribution and the "Google Maps" attribution.
 
 Sample restaurants and reviews are added the first time the app runs.
 

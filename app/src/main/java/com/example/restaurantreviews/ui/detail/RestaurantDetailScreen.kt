@@ -1,5 +1,6 @@
 package com.example.restaurantreviews.ui.detail
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,9 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Place
@@ -31,6 +35,8 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -55,6 +61,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,7 +70,10 @@ import com.example.restaurantreviews.data.Restaurant
 import com.example.restaurantreviews.data.Review
 import com.example.restaurantreviews.data.ReviewStats
 import com.example.restaurantreviews.ui.AppViewModelProvider
+import com.example.restaurantreviews.data.kindLabel
 import com.example.restaurantreviews.ui.components.EmptyState
+import com.example.restaurantreviews.ui.components.OsmAttribution
+import com.example.restaurantreviews.ui.components.googleMapsUrl
 import com.example.restaurantreviews.ui.components.RatingDistribution
 import com.example.restaurantreviews.ui.components.RatingStars
 import com.example.restaurantreviews.ui.components.formatDate
@@ -77,9 +87,11 @@ fun RestaurantDetailScreen(
     onEditRestaurant: (Long) -> Unit,
     onAddReview: (Long) -> Unit,
     onEditReview: (restaurantId: Long, reviewId: Long) -> Unit,
+    onOpenGoogleDetails: (placeId: String) -> Unit,
     viewModel: RestaurantDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
     val restaurant = state.restaurant
 
     var replyTarget by remember { mutableStateOf<Review?>(null) }
@@ -132,7 +144,7 @@ fun RestaurantDetailScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item { RestaurantHeader(restaurant, state.stats) }
+                item { RestaurantHeader(restaurant, state.stats, hasKey, onOpenGoogleDetails) }
                 item {
                     ReviewControls(
                         filter = state.filter,
@@ -201,16 +213,49 @@ fun RestaurantDetailScreen(
 }
 
 @Composable
-private fun RestaurantHeader(restaurant: Restaurant, stats: ReviewStats) {
+private fun RestaurantHeader(
+    restaurant: Restaurant,
+    stats: ReviewStats,
+    hasKey: Boolean,
+    onOpenGoogleDetails: (String) -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "${restaurant.cuisine} · ${priceLabel(restaurant.priceLevel)}",
+                listOfNotNull(
+                    kindLabel(restaurant.kind),
+                    restaurant.cuisine.takeIf { it != kindLabel(restaurant.kind) },
+                    restaurant.area,
+                    if (restaurant.osmId == null) priceLabel(restaurant.priceLevel) else null,
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
             IconLine(Icons.Filled.Place, restaurant.address)
-            if (restaurant.phone.isNotBlank()) IconLine(Icons.Filled.Phone, restaurant.phone)
+            if (restaurant.phone.isNotBlank()) {
+                IconLine(Icons.Filled.Phone, restaurant.phone) {
+                    uriHandler.openUri("tel:${restaurant.phone.filter { c -> c.isDigit() || c == '+' }}")
+                }
+            }
+            restaurant.website?.let { site ->
+                IconLine(Icons.Filled.Language, site) {
+                    uriHandler.openUri(if (site.startsWith("http")) site else "https://$site")
+                }
+            }
+            restaurant.openingHours?.let { IconLine(Icons.Filled.Schedule, it) }
+
+            Button(onClick = { uriHandler.openUri(googleMapsUrl(restaurant)) }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Map, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (restaurant.googlePlaceId != null) "Google Maps: reviews & photos" else "Open in Google Maps")
+            }
+            val placeId = restaurant.googlePlaceId
+            if (placeId != null && hasKey) {
+                OutlinedButton(onClick = { onOpenGoogleDetails(placeId) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Google reviews inside the app (uses API)")
+                }
+            }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(96.dp)) {
@@ -237,16 +282,28 @@ private fun RestaurantHeader(restaurant: Restaurant, stats: ReviewStats) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (restaurant.osmId != null) OsmAttribution()
         }
     }
 }
 
 @Composable
-private fun IconLine(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun IconLine(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+    ) {
         Icon(icon, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(6.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

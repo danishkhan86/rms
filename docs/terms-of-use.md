@@ -6,8 +6,8 @@ By installing or using the Review Manager app ("the app") you agree to these ter
 
 ## 1. Use of the app
 
-The app helps you record and manage restaurant reviews, and discover restaurants in
-Lahore using Google Maps data. Use it only for lawful purposes.
+The app helps you record and manage restaurant reviews for restaurants in any city,
+using OpenStreetMap data and, optionally, Google Maps data. Use it only for lawful purposes.
 
 ## 2. Your content
 
@@ -31,7 +31,7 @@ and the [Google Privacy Policy](https://policies.google.com/privacy).
 
 ## 4. OpenStreetMap data
 
-The free Lahore restaurant list comes from OpenStreetMap. It is © OpenStreetMap
+The free restaurant lists and city search come from OpenStreetMap. It is © OpenStreetMap
 contributors and available under the
 [Open Database License](https://www.openstreetmap.org/copyright). It may be incomplete
 or out of date.

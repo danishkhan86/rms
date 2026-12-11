@@ -8,6 +8,10 @@ class ReviewRepository(
     private val reviewDao: ReviewDao,
 ) {
     fun observeRestaurants(): Flow<List<RestaurantWithStats>> = restaurantDao.observeAllWithStats()
+
+    /** Restaurants of one city plus the ones added by hand. */
+    fun observeCityRestaurants(cityId: String): Flow<List<RestaurantWithStats>> =
+        restaurantDao.observeCityWithStats(cityId)
     fun observeRestaurant(id: Long): Flow<Restaurant?> = restaurantDao.observe(id)
     suspend fun getRestaurant(id: Long): Restaurant? = restaurantDao.get(id)
 

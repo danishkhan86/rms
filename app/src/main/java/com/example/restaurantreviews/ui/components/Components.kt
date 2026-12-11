@@ -1,5 +1,7 @@
 package com.example.restaurantreviews.ui.components
 
+import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,11 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.restaurantreviews.data.Restaurant
 import com.example.restaurantreviews.ui.theme.StarColor
 import java.time.Instant
 import java.time.ZoneId
@@ -147,5 +151,34 @@ fun EmptyState(icon: ImageVector, title: String, message: String, modifier: Modi
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+const val OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
+
+/** Required attribution for OpenStreetMap data (ODbL). */
+@Composable
+fun OsmAttribution(modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    Text(
+        "© OpenStreetMap contributors",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier
+            .clickable { uriHandler.openUri(OSM_COPYRIGHT_URL) }
+            .padding(vertical = 8.dp),
+    )
+}
+
+/** Free Google Maps link (Maps URLs need no API key). Uses the Place ID when we have one. */
+fun googleMapsUrl(r: Restaurant): String {
+    val placeId = r.googlePlaceId
+    val lat = r.latitude
+    val lng = r.longitude
+    return when {
+        placeId != null ->
+            "https://www.google.com/maps/search/?api=1&query=${Uri.encode(r.name)}&query_place_id=${Uri.encode(placeId)}"
+        lat != null && lng != null -> "https://www.google.com/maps/search/?api=1&query=$lat,$lng"
+        else -> "https://www.google.com/maps/search/?api=1&query=${Uri.encode(r.name + ", " + r.address)}"
     }
 }

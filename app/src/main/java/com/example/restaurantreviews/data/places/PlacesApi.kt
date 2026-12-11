@@ -15,15 +15,14 @@ class PlacesApi(private val context: Context, private val keyStore: ApiKeyStore)
 
     private val certSha1: String by lazy { AppSignature.sha1(context) }
 
-    /** "restaurants in Gulberg Lahore", biased to the area's circle. Supports paging. */
-    suspend fun textSearch(area: LahoreArea, pageToken: String? = null): SearchPage = withContext(Dispatchers.IO) {
+    /** "restaurants in Gulberg, Lahore", biased to the area's circle. Supports paging. */
+    suspend fun textSearch(area: SearchArea, pageToken: String? = null): SearchPage = withContext(Dispatchers.IO) {
         val body = JSONObject().apply {
             put("textQuery", area.textQuery)
             put("includedType", "restaurant")
             put("strictTypeFiltering", true)
             put("pageSize", 20)
             put("languageCode", "en")
-            put("regionCode", "PK")
             put("locationBias", JSONObject().put("circle", circle(area)))
             if (pageToken != null) put("pageToken", pageToken)
         }
@@ -35,13 +34,12 @@ class PlacesApi(private val context: Context, private val keyStore: ApiKeyStore)
     }
 
     /** Restaurants inside the area's circle (lat/lng + radius, type=restaurant). Max 20, no paging. */
-    suspend fun nearbySearch(area: LahoreArea): List<PlaceSummary> = withContext(Dispatchers.IO) {
+    suspend fun nearbySearch(area: SearchArea): List<PlaceSummary> = withContext(Dispatchers.IO) {
         val body = JSONObject().apply {
             put("includedTypes", JSONArray().put("restaurant"))
             put("maxResultCount", 20)
             put("rankPreference", "POPULARITY")
             put("languageCode", "en")
-            put("regionCode", "PK")
             put("locationRestriction", JSONObject().put("circle", circle(area)))
         }
         request("POST", "$BASE/places:searchNearby", SEARCH_FIELDS, body)
@@ -53,14 +51,13 @@ class PlacesApi(private val context: Context, private val keyStore: ApiKeyStore)
      * Only "places.id" is requested (IDs-only, the cheapest Text Search tier), and the
      * search is restricted to a ~250 m box around the OSM location.
      */
-    suspend fun findPlaceId(name: String, latitude: Double, longitude: Double): String? = withContext(Dispatchers.IO) {
+    suspend fun findPlaceId(name: String, cityName: String, latitude: Double, longitude: Double): String? = withContext(Dispatchers.IO) {
         val dLat = 0.0025
         val dLng = 0.003
         val body = JSONObject().apply {
-            put("textQuery", "$name, Lahore")
+            put("textQuery", "$name, $cityName")
             put("pageSize", 1)
             put("languageCode", "en")
-            put("regionCode", "PK")
             put(
                 "locationRestriction",
                 JSONObject().put(
@@ -125,9 +122,9 @@ class PlacesApi(private val context: Context, private val keyStore: ApiKeyStore)
     }
 
     private fun placeUrl(placeId: String) =
-        "$BASE/places/${URLEncoder.encode(placeId, "UTF-8")}?languageCode=en&regionCode=PK"
+        "$BASE/places/${URLEncoder.encode(placeId, "UTF-8")}?languageCode=en"
 
-    private fun circle(area: LahoreArea) = JSONObject()
+    private fun circle(area: SearchArea) = JSONObject()
         .put("center", JSONObject().put("latitude", area.latitude).put("longitude", area.longitude))
         .put("radius", area.radiusMeters)
 

@@ -1,5 +1,8 @@
 package com.example.restaurantreviews.ui.restaurants
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,56 +12,169 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.Badge
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.restaurantreviews.data.City
+import com.example.restaurantreviews.data.Restaurant
 import com.example.restaurantreviews.data.RestaurantWithStats
+import com.example.restaurantreviews.data.city.LocationHelper
+import com.example.restaurantreviews.data.kindLabel
 import com.example.restaurantreviews.ui.AppViewModelProvider
 import com.example.restaurantreviews.ui.components.EmptyState
+import com.example.restaurantreviews.ui.components.OsmAttribution
 import com.example.restaurantreviews.ui.components.RatingStars
+import com.example.restaurantreviews.ui.components.formatDate
 import com.example.restaurantreviews.ui.components.formatRating
-import com.example.restaurantreviews.ui.components.priceLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RestaurantListScreen(
     onRestaurantClick: (Long) -> Unit,
     onAddRestaurant: () -> Unit,
+    onChooseCity: () -> Unit,
+    onGoogleSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
     bottomBar: @Composable () -> Unit,
     viewModel: RestaurantListViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
+    val city by viewModel.city.collectAsStateWithLifecycle()
+    val areas by viewModel.areas.collectAsStateWithLifecycle()
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val download by viewModel.download.collectAsStateWithLifecycle()
+    val link by viewModel.link.collectAsStateWithLifecycle()
+    val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
+    val locate by viewModel.locate.collectAsStateWithLifecycle()
+    var menuOpen by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) viewModel.detectCity() else viewModel.onLocationDenied()
+    }
+    val useMyLocation = {
+        if (LocationHelper.hasPermission(context)) viewModel.detectCity()
+        else permissionLauncher.launch(LocationHelper.PERMISSION)
+    }
+    // First launch: pick the default city from the phone's location
+    LaunchedEffect(Unit) {
+        if (viewModel.shouldAutoDetect()) {
+            viewModel.markAutoDetectTried()
+            useMyLocation()
+        }
+    }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Restaurants") }) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column(Modifier.clickable(onClick = onChooseCity)) {
+                        Text("Restaurants")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.LocationOn, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                            Text(
+                                city?.label ?: "Choose city",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Icon(Icons.Filled.ArrowDropDown, "Change city", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onGoogleSearch) {
+                        Icon(Icons.Filled.TravelExplore, contentDescription = "Search Google")
+                    }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "More")
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Change city") },
+                                leadingIcon = { Icon(Icons.Filled.LocationOn, null) },
+                                onClick = { menuOpen = false; onChooseCity() },
+                            )
+                            if (city != null) {
+                                DropdownMenuItem(
+                                    text = { Text("Update restaurants") },
+                                    leadingIcon = { Icon(Icons.Filled.CloudDownload, null) },
+                                    enabled = !download.running,
+                                    onClick = { menuOpen = false; viewModel.downloadCity() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(if (link.running) "Pause Google linking" else "Link with Google") },
+                                    leadingIcon = { Icon(Icons.Filled.Link, null) },
+                                    onClick = {
+                                        menuOpen = false
+                                        when {
+                                            link.running -> viewModel.stopLinking()
+                                            hasKey -> viewModel.startLinking()
+                                            else -> onOpenSettings()
+                                        }
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Settings") },
+                                leadingIcon = { Icon(Icons.Filled.Settings, null) },
+                                onClick = { menuOpen = false; onOpenSettings() },
+                            )
+                        }
+                    }
+                },
+            )
+        },
         bottomBar = bottomBar,
         floatingActionButton = {
             FloatingActionButton(onClick = onAddRestaurant) {
@@ -66,58 +182,228 @@ fun RestaurantListScreen(
             }
         },
     ) { padding ->
-        Column(
-            Modifier
+        LazyColumn(
+            modifier = Modifier
                 .padding(padding)
-                .fillMaxSize()
+                .fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = viewModel::onQueryChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                placeholder = { Text("Search name, cuisine or address") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onQueryChange("") }) {
-                            Icon(Icons.Filled.Clear, contentDescription = "Clear search")
+            if (city == null) {
+                item {
+                    ChooseCityCard(
+                        locating = locate.running,
+                        error = locate.error,
+                        onUseLocation = useMyLocation,
+                        onChooseCity = onChooseCity,
+                    )
+                }
+            } else {
+                item {
+                    CityStatusCard(
+                        city = city!!,
+                        total = stats.total,
+                        linked = stats.linked ?: 0,
+                        noMatch = stats.noMatch ?: 0,
+                        downloadRunning = download.running,
+                        downloadMessage = download.error ?: download.message,
+                        downloadIsError = download.error != null,
+                        linkRunning = link.running,
+                        linkDone = link.done,
+                        linkTotal = link.total,
+                        linkMatched = link.matched,
+                        linkMessage = link.message,
+                        onDownload = viewModel::downloadCity,
+                        onRetryNoMatch = viewModel::retryNoMatch,
+                    )
+                }
+            }
+
+            item {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = viewModel::onQueryChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    placeholder = { Text("Search name, cuisine or address") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { viewModel.onQueryChange("") }) {
+                                Icon(Icons.Filled.Clear, contentDescription = "Clear search")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                )
+                if (areas.isNotEmpty()) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item {
+                            FilterChip(selected = state.area == null, onClick = { viewModel.selectArea(null) }, label = { Text("All areas") })
+                        }
+                        items(areas, key = { it.name }) { a ->
+                            FilterChip(
+                                selected = state.area == a.name,
+                                onClick = { viewModel.selectArea(a.name) },
+                                label = { Text("${a.name} (${a.restaurantCount})") },
+                            )
                         }
                     }
-                },
-                singleLine = true,
-            )
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(RestaurantSort.entries) { sort ->
-                    FilterChip(
-                        selected = state.sort == sort,
-                        onClick = { viewModel.onSortChange(sort) },
-                        label = { Text(sort.label) },
+                }
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (city != null) {
+                        items(KindFilter.entries) { k ->
+                            FilterChip(selected = state.kind == k, onClick = { viewModel.selectKind(k) }, label = { Text(k.label) })
+                        }
+                    }
+                    items(RestaurantSort.entries) { s ->
+                        FilterChip(selected = state.sort == s, onClick = { viewModel.onSortChange(s) }, label = { Text(s.label) })
+                    }
+                }
+                if (!state.isLoading) {
+                    Text(
+                        "${state.restaurants.size} restaurants",
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
             }
 
             when {
-                state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                state.restaurants.isEmpty() -> EmptyState(
-                    icon = Icons.Filled.Storefront,
-                    title = if (state.isSearching) "No matches" else "No restaurants yet",
-                    message = if (state.isSearching) "Try a different search." else "Tap + to add your first restaurant.",
-                )
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(state.restaurants, key = { it.restaurant.id }) { item ->
-                        RestaurantCard(item, onClick = { onRestaurantClick(item.restaurant.id) })
+                state.isLoading -> item {
+                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
                     }
                 }
+                state.restaurants.isEmpty() -> item {
+                    EmptyState(
+                        icon = Icons.Filled.Storefront,
+                        title = if (state.isFiltering) "No matches" else "No restaurants yet",
+                        message = if (state.isFiltering) "Try a different search or filter."
+                        else "Choose your city to download its restaurants, or tap + to add one.",
+                    )
+                }
+                else -> items(state.restaurants, key = { it.restaurant.id }) { item ->
+                    RestaurantCard(item, onClick = { onRestaurantClick(item.restaurant.id) })
+                }
+            }
+
+            if (city != null && stats.total > 0) {
+                item { OsmAttribution(Modifier.padding(horizontal = 16.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChooseCityCard(
+    locating: Boolean,
+    error: String?,
+    onUseLocation: () -> Unit,
+    onChooseCity: () -> Unit,
+) {
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Where are you?", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "We'll load every restaurant in your city for free from OpenStreetMap. Works in any country.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (locating) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Finding your city…")
+                }
+            }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onUseLocation, enabled = !locating) {
+                    Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Use my location")
+                }
+                OutlinedButton(onClick = onChooseCity) { Text("Choose city") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CityStatusCard(
+    city: City,
+    total: Int,
+    linked: Int,
+    noMatch: Int,
+    downloadRunning: Boolean,
+    downloadMessage: String?,
+    downloadIsError: Boolean,
+    linkRunning: Boolean,
+    linkDone: Int,
+    linkTotal: Int,
+    linkMatched: Int,
+    linkMessage: String?,
+    onDownload: () -> Unit,
+    onRetryNoMatch: () -> Unit,
+) {
+    val showCard = downloadRunning || downloadMessage != null || linkRunning || linkMessage != null ||
+        city.downloadedAt == null || total == 0
+    if (!showCard) {
+        Text(
+            "$total from OpenStreetMap · $linked linked to Google" +
+                (city.downloadedAt?.let { " · updated ${formatDate(it)}" } ?: ""),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+        return
+    }
+    Card(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                if (total == 0) "${city.name}: no restaurants downloaded yet"
+                else "${city.name}: $total restaurants · $linked linked to Google",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            if (downloadRunning) LinearProgressIndicator(Modifier.fillMaxWidth())
+            downloadMessage?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (downloadIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (!downloadRunning && (total == 0 || downloadIsError)) {
+                Button(onClick = onDownload) {
+                    Icon(Icons.Filled.CloudDownload, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (total == 0) "Download restaurants" else "Try again")
+                }
+            }
+            if (linkRunning || linkTotal > 0) {
+                if (linkTotal > 0) {
+                    LinearProgressIndicator(progress = { linkDone.toFloat() / linkTotal }, modifier = Modifier.fillMaxWidth())
+                }
+                Text("Google Place IDs: $linkDone/$linkTotal checked · $linkMatched found", style = MaterialTheme.typography.bodySmall)
+            }
+            linkMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            if (!linkRunning && noMatch > 0) {
+                TextButton(onClick = onRetryNoMatch) { Text("Retry the $noMatch with no Google match") }
             }
         }
     }
@@ -126,8 +412,13 @@ fun RestaurantListScreen(
 @Composable
 private fun RestaurantCard(item: RestaurantWithStats, onClick: () -> Unit) {
     val r = item.restaurant
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     r.name,
@@ -136,29 +427,41 @@ private fun RestaurantCard(item: RestaurantWithStats, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                if (r.googleStatus == Restaurant.GOOGLE_LINKED) {
+                    Icon(Icons.Filled.Link, "Linked to Google", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(6.dp))
+                }
                 if (item.unrepliedCount > 0) {
-                    Badge(containerColor = MaterialTheme.colorScheme.primary) {
-                        Text("${item.unrepliedCount} to reply")
-                    }
+                    Badge(containerColor = MaterialTheme.colorScheme.primary) { Text("${item.unrepliedCount} to reply") }
                 }
             }
             Text(
-                "${r.cuisine} · ${priceLabel(r.priceLevel)} · ${r.address}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                listOfNotNull(kindLabel(r.kind), r.cuisine.takeIf { it != kindLabel(r.kind) }, r.area)
+                    .joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (r.address.isNotBlank()) {
+                Text(
+                    r.address,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (item.reviewCount > 0 && item.avgRating != null) {
-                    RatingStars(item.avgRating)
+                    RatingStars(item.avgRating, starSize = 14.dp)
                     Spacer(Modifier.width(6.dp))
                     Text(
                         "${formatRating(item.avgRating)} (${item.reviewCount} review${if (item.reviewCount == 1) "" else "s"})",
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelMedium,
                     )
                 } else {
-                    Text("No reviews yet", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.outline)
+                    Text("No reviews yet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
                 }
             }
         }
