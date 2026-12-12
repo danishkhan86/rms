@@ -22,6 +22,8 @@
   clear English description plus the user's own words in Roman Urdu. Screenshots: copy into
   `docs/issue-images/` in the same push and embed with
   `https://raw.githubusercontent.com/danishkhan86/rms/main/docs/issue-images/<file>`.
+- To change an existing issue, queue a file with `number: N` in the front matter: the workflow
+  replaces that issue's title and body (keep the whole text, not only the change) and adds labels.
 - After pushing, wait for the "Create issues from queue" run, then read the new issue numbers with
   `curl -s "https://api.github.com/repos/danishkhan86/rms/issues?state=open&per_page=100"` and confirm
   them to the user in Roman Urdu (number + one-line summary).

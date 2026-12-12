@@ -1,4 +1,7 @@
-"""Create GitHub Issues from issue-queue/*.md files, then delete those files."""
+"""Create GitHub Issues from issue-queue/*.md files, then delete those files.
+
+A file with `number: N` in its front matter updates issue #N (title, body, labels) instead.
+"""
 import glob
 import os
 import re
@@ -19,11 +22,19 @@ for path in sorted(glob.glob("issue-queue/*.md")):
         body = m.group(2)
     title = meta.get("title") or "Untitled issue"
     labels = [l.strip() for l in meta.get("labels", "").split(",") if l.strip()]
-    cmd = ["gh", "issue", "create", "--title", title, "--body", body.strip() or "(no details)"]
-    for label in labels:
-        cmd += ["--label", label]
-    url = subprocess.check_output(cmd, text=True).strip()
-    created.append(f"{url}  {title}")
+    number = meta.get("number", "").lstrip("#")
+    if number:
+        cmd = ["gh", "issue", "edit", number, "--title", title, "--body", body.strip() or "(no details)"]
+        for label in labels:
+            cmd += ["--add-label", label]
+        subprocess.check_call(cmd)
+        created.append(f"updated #{number}  {title}")
+    else:
+        cmd = ["gh", "issue", "create", "--title", title, "--body", body.strip() or "(no details)"]
+        for label in labels:
+            cmd += ["--label", label]
+        url = subprocess.check_output(cmd, text=True).strip()
+        created.append(f"{url}  {title}")
     os.remove(path)
 
 print("\n".join(created) if created else "No queued issues.")
