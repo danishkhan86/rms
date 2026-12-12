@@ -56,11 +56,11 @@ Sample restaurants and reviews are added the first time the app runs.
 ## Google Places API key
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable
-   billing, and enable **Places API (New)**.
+   billing, and enable **Places API (New)** and **Maps Static API** (map image on restaurant pages).
 2. Under **APIs & Services → Credentials**, create an **API key**.
 3. Restrict it: **Android apps** → package `com.example.restaurantreviews`, SHA-1
    `2D:6B:9E:A1:1C:F6:D7:65:9E:AF:43:72:B7:DA:4F:CC:84:08:3F:B1`. Under **API restrictions**,
-   allow only **Places API (New)**.
+   allow only **Places API (New)** and **Maps Static API**.
 4. In the app, open **Discover → ⚙ Settings**, paste the key, and tap **Save key**.
 
 Do not build the key into the public release APKs: anyone could download an APK and

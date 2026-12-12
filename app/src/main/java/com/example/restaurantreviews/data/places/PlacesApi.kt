@@ -9,6 +9,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.util.Locale
 
 /** Minimal client for Places API (New): Text Search, Nearby Search, Place Details. */
 class PlacesApi(private val context: Context, private val keyStore: ApiKeyStore) {
@@ -114,6 +115,18 @@ class PlacesApi(private val context: Context, private val keyStore: ApiKeyStore)
     /** URL of a Place Photo image; request it with [authHeaders]. */
     fun photoUrl(photoName: String, maxWidthPx: Int = 800): String =
         "$BASE/$photoName/media?maxWidthPx=$maxWidthPx&key=${URLEncoder.encode(keyStore.key.value, "UTF-8")}"
+
+    /**
+     * Google Static Maps image of a point with a red marker (Maps Static API; uses the same key).
+     * 2:1 image, scale 2 for sharp phone screens. Null when no key is set.
+     */
+    fun staticMapUrl(latitude: Double, longitude: Double): String? {
+        val key = keyStore.key.value
+        if (key.isBlank()) return null
+        val point = String.format(Locale.US, "%.6f,%.6f", latitude, longitude)
+        return "https://maps.googleapis.com/maps/api/staticmap?center=$point&zoom=17&size=640x320&scale=2" +
+            "&markers=color:red%7C$point&key=${URLEncoder.encode(key, "UTF-8")}"
+    }
 
     /** Headers that let an Android-restricted API key accept requests from this app. */
     fun authHeaders(): Map<String, String> = buildMap {

@@ -97,7 +97,8 @@ fun SettingsScreen(
         ) {
             Text("Google Places API key", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Needed for the Discover tab. Create one in Google Cloud Console with \"Places API (New)\" enabled. " +
+                "Needed for Google search and the Google map image on restaurant pages. Create one in Google Cloud " +
+                    "Console with \"Places API (New)\" and \"Maps Static API\" enabled. " +
                     "The key is stored only on this phone." +
                     if (viewModel.hasBuiltInKey) " A built-in key is used when this field is empty." else "",
                 style = MaterialTheme.typography.bodySmall,
@@ -134,7 +135,7 @@ fun SettingsScreen(
                     Text("Package name: ${viewModel.packageName}", style = MaterialTheme.typography.bodySmall)
                     Text("SHA-1: ${viewModel.certSha1}", style = MaterialTheme.typography.bodySmall)
                     Text(
-                        "Then under API restrictions allow only \"Places API (New)\".",
+                        "Then under API restrictions allow only \"Places API (New)\" and \"Maps Static API\".",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
