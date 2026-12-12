@@ -12,7 +12,6 @@ import com.example.restaurantreviews.data.ReviewRepository
 import com.example.restaurantreviews.data.city.CityRepository
 import com.example.restaurantreviews.data.city.FoundPlace
 import com.example.restaurantreviews.data.kindLabel
-import com.example.restaurantreviews.ui.map.MAP_PICK_RESULT
 import com.example.restaurantreviews.ui.longArg
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -46,7 +45,7 @@ data class PlaceFinderState(
 data class MapPin(val latitude: Double, val longitude: Double, val address: String?, val area: String?)
 
 class RestaurantEditViewModel(
-    private val savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle,
     private val repository: ReviewRepository,
     private val cityRepository: CityRepository,
 ) : ViewModel() {
@@ -84,22 +83,10 @@ class RestaurantEditViewModel(
                 form = RestaurantForm(it.name, it.cuisine, it.address, it.phone, it.priceLevel)
             }
         }
-        // The map picker hands its point back through this screen's saved state
-        viewModelScope.launch {
-            savedStateHandle.getStateFlow<String?>(MAP_PICK_RESULT, null).collect { value ->
-                if (value != null) {
-                    savedStateHandle[MAP_PICK_RESULT] = null
-                    val parts = value.split(',')
-                    val lat = parts.getOrNull(0)?.toDoubleOrNull()
-                    val lng = parts.getOrNull(1)?.toDoubleOrNull()
-                    if (lat != null && lng != null) onMapPoint(lat, lng)
-                }
-            }
-        }
     }
 
     /** "Add through map": save this exact point, fill the address, and offer OSM restaurants right there. */
-    private fun onMapPoint(latitude: Double, longitude: Double) {
+    fun onMapPoint(latitude: Double, longitude: Double) {
         if (!isEditing) original = null
         runFinder("Looking up this location…") {
             val info = cityRepository.lookupPoint(latitude, longitude, withNearby = !isEditing)

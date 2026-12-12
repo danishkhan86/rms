@@ -9,6 +9,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -108,10 +110,14 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onOpenGoogleDetails = { navController.navigate(Routes.place(it)) },
             )
         }
-        composable(Routes.EDIT_RESTAURANT, arguments = listOf(longArg("id"))) {
+        composable(Routes.EDIT_RESTAURANT, arguments = listOf(longArg("id"))) { entry ->
+            val mapResult by entry.savedStateHandle.getStateFlow<String?>(MAP_PICK_RESULT, null)
+                .collectAsStateWithLifecycle()
             RestaurantEditScreen(
                 onDone = { navController.popBackStack() },
                 onPickOnMap = { lat, lng -> navController.navigate(Routes.mapPick(lat, lng)) },
+                mapResult = mapResult,
+                onMapResultUsed = { entry.savedStateHandle[MAP_PICK_RESULT] = null },
             )
         }
         composable(

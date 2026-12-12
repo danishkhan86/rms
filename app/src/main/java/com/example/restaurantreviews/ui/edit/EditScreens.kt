@@ -49,6 +49,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -123,8 +124,18 @@ private fun RequiredField(
 fun RestaurantEditScreen(
     onDone: () -> Unit,
     onPickOnMap: (Double?, Double?) -> Unit,
+    /** Point chosen on the map screen ("lat,lng"), handed back through the navigation entry */
+    mapResult: String? = null,
+    onMapResultUsed: () -> Unit = {},
     viewModel: RestaurantEditViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    LaunchedEffect(mapResult) {
+        val parts = mapResult?.split(',') ?: return@LaunchedEffect
+        val lat = parts.getOrNull(0)?.toDoubleOrNull()
+        val lng = parts.getOrNull(1)?.toDoubleOrNull()
+        onMapResultUsed()
+        if (lat != null && lng != null) viewModel.onMapPoint(lat, lng)
+    }
     val form = viewModel.form
     FormScaffold(
         title = if (viewModel.isEditing) "Edit restaurant" else "New restaurant",
