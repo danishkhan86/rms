@@ -2,6 +2,7 @@
 
 A file with `number: N` in its front matter updates issue #N (title, body, labels) instead.
 With `action: close` (and optional `reason: not planned`), issue #N is closed, with the body as comment.
+With `action: reopen`, issue #N is reopened, with the body as comment.
 """
 import glob
 import os
@@ -33,6 +34,12 @@ for path in sorted(glob.glob("issue-queue/*.md")):
             cmd += ["--comment", body.strip()]
         subprocess.check_call(cmd)
         created.append(f"closed #{number}")
+    elif number and action == "reopen":
+        cmd = ["gh", "issue", "reopen", number]
+        if body.strip():
+            cmd += ["--comment", body.strip()]
+        subprocess.check_call(cmd)
+        created.append(f"reopened #{number}")
     elif number:
         cmd = ["gh", "issue", "edit", number, "--title", title, "--body", body.strip() or "(no details)"]
         for label in labels:

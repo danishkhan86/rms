@@ -24,7 +24,8 @@
   `https://raw.githubusercontent.com/danishkhan86/rms/main/docs/issue-images/<file>`.
 - To change an existing issue, queue a file with `number: N` in the front matter: the workflow
   replaces that issue's title and body (keep the whole text, not only the change) and adds labels.
-- To close an issue (e.g. the user drops it), queue `number: N`, `action: close`, `reason: not planned`.
+- To close an issue (e.g. the user drops it), queue `number: N`, `action: close`, `reason: not planned`;
+  to reopen one, `number: N`, `action: reopen`.
   Issues cannot be deleted by the bot; only the repo owner can delete one on GitHub.
 - After pushing, wait for the "Create issues from queue" run, then read the new issue numbers with
   `curl -s "https://api.github.com/repos/danishkhan86/rms/issues?state=open&per_page=100"` and confirm
