@@ -149,6 +149,16 @@ class CityRepository(
         return PointInfo(address?.text, area, nearby)
     }
 
+    /** Whether the free Google Place ID lookup can run (a Places key is set). */
+    val hasGoogleKey: Boolean get() = placesApi.hasKey
+
+    /**
+     * Google Place ID of a restaurant from its name and exact location (IDs only: free).
+     * Null when Google has no match within ~250 m.
+     */
+    suspend fun findGooglePlaceId(name: String, latitude: Double, longitude: Double): String? =
+        placesApi.findPlaceId(name, selectedCity.value?.name.orEmpty(), latitude, longitude)
+
     /** Moves the map: a place or address by name, near the selected city. */
     suspend fun searchMapPlace(query: String): List<PlaceHit> {
         val city = selectedCity.value

@@ -40,6 +40,13 @@ All data is stored on the device in a Room (SQLite) database, so no server is ne
   "Open in Google Maps" link then opens the exact place with its Google reviews and photos
   (in the Google Maps app). IDs-only lookups are free.
 
+**Add a restaurant from Google Maps (free)**
+- In the Google Maps app, open the restaurant → **Share** → **Review Manager**. The New restaurant
+  form opens with its name and exact location (read from the shared link), the address from
+  OpenStreetMap, and its Google Place ID found with the free IDs-only lookup.
+- On the form, **Find on Google** links any restaurant by name + location; **Check on Google Maps**
+  confirms it's the right place.
+
 The app uses no paid Google features: it never loads Google names, ratings, reviews or
 photos. Google content is seen in the Google Maps app through the free "Open in Google Maps" link.
 

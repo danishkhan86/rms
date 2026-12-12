@@ -19,6 +19,9 @@ class PlacesApi(private val context: Context, private val keyStore: ApiKeyStore)
 
     private val certSha1: String by lazy { AppSignature.sha1(context) }
 
+    /** True when a Places key is set (in Settings or built in). */
+    val hasKey: Boolean get() = keyStore.key.value.isNotBlank()
+
     /**
      * Finds the Google Place ID for a restaurant we already know from OpenStreetMap.
      * Only "places.id" is requested (IDs Only: free, unlimited), and the
@@ -28,7 +31,7 @@ class PlacesApi(private val context: Context, private val keyStore: ApiKeyStore)
         val dLat = 0.0025
         val dLng = 0.003
         val body = JSONObject().apply {
-            put("textQuery", "$name, $cityName")
+            put("textQuery", if (cityName.isBlank()) name else "$name, $cityName")
             put("pageSize", 1)
             put("languageCode", "en")
             put(

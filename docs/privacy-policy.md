@@ -57,6 +57,10 @@ When you use **Link with Google**, the app sends each restaurant's name and loca
 own terms. Google also receives your device's IP address, as with any internet request.
 Google's use of this data is governed by the [Google Privacy Policy](https://policies.google.com/privacy).
 
+When you **share a place from the Google Maps app** to Review Manager, the app opens the
+shared link (for example maps.app.goo.gl) only to read the place's coordinates from the
+address it redirects to. No other data is sent with that request.
+
 Your own (phone) location is never sent to Google.
 
 ## Deleting your data

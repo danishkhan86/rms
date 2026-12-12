@@ -12,6 +12,7 @@ import com.example.restaurantreviews.data.ReviewRepository
 import com.example.restaurantreviews.data.city.CityRepository
 import com.example.restaurantreviews.data.city.FoundPlace
 import com.example.restaurantreviews.data.kindLabel
+import com.example.restaurantreviews.data.share.MapsShare
 import com.example.restaurantreviews.ui.longArg
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -41,6 +42,13 @@ data class PlaceFinderState(
     val pin: MapPin? = null,
 )
 
+/** The restaurant's Google Place ID on the form (found with the free IDs-only lookup). */
+data class GoogleLinkState(
+    val placeId: String? = null,
+    val checking: Boolean = false,
+    val message: String? = null,
+)
+
 /** Location picked on the map, with the address found there. */
 data class MapPin(val latitude: Double, val longitude: Double, val address: String?, val area: String?)
 
@@ -59,6 +67,12 @@ class RestaurantEditViewModel(
         private set
     var finder by mutableStateOf(PlaceFinderState())
         private set
+    var google by mutableStateOf(GoogleLinkState())
+        private set
+
+    /** Whether the free Google Place ID lookup is available (Places key set in Settings). */
+    val canLinkGoogle: Boolean get() = cityRepository.hasGoogleKey
+    private var googleJob: Job? = null
 
     /** Name of the selected city, shown in the search hint */
     val cityName: String? get() = cityRepository.selectedCity.value?.name
@@ -81,8 +95,79 @@ class RestaurantEditViewModel(
             repository.getRestaurant(id)?.let {
                 original = it
                 form = RestaurantForm(it.name, it.cuisine, it.address, it.phone, it.priceLevel)
+                google = GoogleLinkState(placeId = it.googlePlaceId)
             }
         }
+        savedStateHandle.get<String>("shared")?.takeIf { it.isNotBlank() && !isEditing }?.let(::onShared)
+    }
+
+    /** A place shared from the Google Maps app: name from the text, location from its link. */
+    private fun onShared(text: String) {
+        val shared = MapsShare.parse(text)
+        shared.name?.let { form = form.copy(name = it) }
+        val url = shared.url
+        if (url == null) {
+            finder = finder.copy(message = "The shared text has no Google Maps link. Set the location with Near me or Add through map.")
+            return
+        }
+        runFinder("Reading the location from Google Maps…") {
+            val finalUrl = runCatching { MapsShare.resolve(url) }.getOrNull() ?: url
+            val point = MapsShare.coordinatesFromUrl(finalUrl)
+            if (form.name.isBlank()) MapsShare.nameFromUrl(finalUrl)?.let { form = form.copy(name = it) }
+            if (point == null) {
+                finder.copy(
+                    message = "Could not read the location from the Google Maps link. " +
+                        "Set it with Near me or Add through map.",
+                )
+            } else {
+                val (lat, lng) = point
+                val info = cityRepository.lookupPoint(lat, lng, withNearby = false)
+                info.address?.let { form = form.copy(address = it) }
+                findGoogle(lat, lng)
+                finder.copy(
+                    pin = MapPin(lat, lng, info.address, info.area),
+                    message = "Name and location taken from Google Maps. Add the cuisine and tap Save.",
+                )
+            }
+        }
+    }
+
+    /** Looks up the Google Place ID for the form's name at this location (free, IDs only). */
+    private fun findGoogle(latitude: Double, longitude: Double) {
+        val name = form.name.trim()
+        if (!canLinkGoogle || name.isEmpty()) return
+        googleJob?.cancel()
+        google = google.copy(checking = true, message = null)
+        googleJob = viewModelScope.launch {
+            google = try {
+                val placeId = cityRepository.findGooglePlaceId(name, latitude, longitude)
+                if (placeId == null) {
+                    GoogleLinkState(message = "Not found on Google at this location. Check the name, then tap Find on Google.")
+                } else {
+                    GoogleLinkState(placeId = placeId)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                GoogleLinkState(placeId = google.placeId, message = e.message ?: "Google lookup failed.")
+            }
+        }
+    }
+
+    /** "Find on Google" button: uses the current name and location. */
+    fun findOnGoogle() {
+        val point = currentPoint
+        when {
+            !canLinkGoogle -> google = google.copy(message = "Add your Places API key in Settings to link with Google.")
+            form.name.isBlank() -> google = google.copy(message = "Type the restaurant's name first.")
+            point == null -> google = google.copy(message = "Set the location first (Near me, Search or Add through map).")
+            else -> findGoogle(point.first, point.second)
+        }
+    }
+
+    fun removeGoogleLink() {
+        googleJob?.cancel()
+        google = GoogleLinkState(message = "Google link removed.")
     }
 
     /** "Add through map": save this exact point, fill the address, and offer OSM restaurants right there. */
@@ -91,6 +176,7 @@ class RestaurantEditViewModel(
         runFinder("Looking up this location…") {
             val info = cityRepository.lookupPoint(latitude, longitude, withNearby = !isEditing)
             info.address?.let { form = form.copy(address = it) }
+            if (google.placeId == null) findGoogle(latitude, longitude)
             finder.copy(
                 picked = null,
                 alreadySaved = false,
@@ -168,6 +254,8 @@ class RestaurantEditViewModel(
             finder = finder.copy(
                 picked = place, results = emptyList(), message = null, alreadySaved = existing != null, pin = null,
             )
+            if (existing?.googlePlaceId != null) google = GoogleLinkState(placeId = existing.googlePlaceId)
+            else findGoogle(p.latitude, p.longitude)
         }
     }
 
@@ -175,6 +263,8 @@ class RestaurantEditViewModel(
         if (!isEditing) original = null
         finder = PlaceFinderState(query = finder.query)
         form = RestaurantForm()
+        googleJob?.cancel()
+        google = GoogleLinkState()
     }
 
     private fun runFinder(loadingMessage: String, block: suspend () -> PlaceFinderState) {
@@ -217,6 +307,19 @@ class RestaurantEditViewModel(
                     website = p.website ?: base.website,
                     openingHours = p.openingHours ?: base.openingHours,
                 )
+            }
+            val placeId = google.placeId
+            base = if (placeId != null) {
+                base.copy(
+                    googlePlaceId = placeId,
+                    googleStatus = Restaurant.GOOGLE_LINKED,
+                    googleCheckedAt = System.currentTimeMillis(),
+                )
+            } else if (base.googlePlaceId != null) {
+                // The user removed a wrong link: check again later with "Link with Google"
+                base.copy(googlePlaceId = null, googleStatus = Restaurant.GOOGLE_NOT_CHECKED, googleCheckedAt = null)
+            } else {
+                base
             }
             repository.saveRestaurant(
                 base.copy(

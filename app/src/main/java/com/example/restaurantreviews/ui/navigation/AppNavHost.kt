@@ -1,5 +1,6 @@
 package com.example.restaurantreviews.ui.navigation
 
+import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Restaurant
@@ -8,6 +9,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,7 +35,7 @@ object Routes {
     const val LIST = "restaurants"
     const val DASHBOARD = "dashboard"
     const val DETAIL = "restaurant/{id}"
-    const val EDIT_RESTAURANT = "restaurant_edit?id={id}"
+    const val EDIT_RESTAURANT = "restaurant_edit?id={id}&shared={shared}"
     const val EDIT_REVIEW = "review_edit/{restaurantId}?reviewId={reviewId}"
     const val CITY = "city"
     const val SETTINGS = "settings"
@@ -40,6 +43,8 @@ object Routes {
 
     fun detail(id: Long) = "restaurant/$id"
     fun editRestaurant(id: Long = -1L) = "restaurant_edit?id=$id"
+    /** New restaurant form filled from text shared by the Google Maps app */
+    fun newFromShare(text: String) = "restaurant_edit?id=-1&shared=${Uri.encode(text)}"
     fun editReview(restaurantId: Long, reviewId: Long = -1L) = "review_edit/$restaurantId?reviewId=$reviewId"
     fun mapPick(latitude: Double? = null, longitude: Double? = null) =
         if (latitude != null && longitude != null) "map_pick?lat=$latitude&lng=$longitude" else "map_pick"
@@ -73,7 +78,17 @@ private fun NavHostController.navigateToTab(tab: TopLevelTab) {
 }
 
 @Composable
-fun AppNavHost(navController: NavHostController = rememberNavController()) {
+fun AppNavHost(
+    navController: NavHostController = rememberNavController(),
+    sharedText: MutableStateFlow<String?> = MutableStateFlow(null),
+) {
+    // A place shared from Google Maps opens the New restaurant form
+    val shared by sharedText.collectAsStateWithLifecycle()
+    LaunchedEffect(shared) {
+        val text = shared ?: return@LaunchedEffect
+        sharedText.value = null
+        navController.navigate(Routes.newFromShare(text))
+    }
     val longArg = { name: String ->
         navArgument(name) { type = NavType.LongType; defaultValue = -1L }
     }
@@ -102,7 +117,13 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onEditReview = { restaurantId, reviewId -> navController.navigate(Routes.editReview(restaurantId, reviewId)) },
             )
         }
-        composable(Routes.EDIT_RESTAURANT, arguments = listOf(longArg("id"))) { entry ->
+        composable(
+            Routes.EDIT_RESTAURANT,
+            arguments = listOf(
+                longArg("id"),
+                navArgument("shared") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
+        ) { entry ->
             val mapResult by entry.savedStateHandle.getStateFlow<String?>(MAP_PICK_RESULT, null)
                 .collectAsStateWithLifecycle()
             RestaurantEditScreen(

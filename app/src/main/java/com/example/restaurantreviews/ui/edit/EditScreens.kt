@@ -1,5 +1,6 @@
 package com.example.restaurantreviews.ui.edit
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -7,6 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Place
@@ -19,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
 import com.example.restaurantreviews.data.city.LocationHelper
 import com.example.restaurantreviews.data.kindLabel
@@ -148,6 +152,7 @@ fun RestaurantEditScreen(
         } else {
             LocationSection(viewModel, onSetOnMap = openMap)
         }
+        GoogleLinkSection(viewModel)
         HorizontalDivider()
         RequiredField("Name", form.name, { viewModel.update(form.copy(name = it)) }, viewModel.showErrors)
         RequiredField("Cuisine (e.g. Italian)", form.cuisine, { viewModel.update(form.copy(cuisine = it)) }, viewModel.showErrors)
@@ -211,6 +216,12 @@ private fun PlaceFinder(viewModel: RestaurantEditViewModel, onAddThroughMap: () 
     }
 
     Text("Find the restaurant", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "Tip: in the Google Maps app open the restaurant, tap Share and choose Review Manager. " +
+            "Its name and exact location come here automatically.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.primary,
+    )
     Text(
         "Search by name" + (viewModel.cityName?.let { " in $it" } ?: "") +
             " or pick one near you. Its name, address, location and details fill in automatically.",
@@ -293,6 +304,62 @@ private fun PlaceFinder(viewModel: RestaurantEditViewModel, onAddThroughMap: () 
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** Google Place ID on the form: linked (with Check / Remove) or Find on Google. Free IDs-only lookup. */
+@Composable
+private fun GoogleLinkSection(viewModel: RestaurantEditViewModel) {
+    val google = viewModel.google
+    val uriHandler = LocalUriHandler.current
+    val placeId = google.placeId
+    Card {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (placeId != null) Icons.Filled.CheckCircle else Icons.Filled.Link,
+                    null,
+                    tint = if (placeId != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    when {
+                        google.checking -> "Finding it on Google…"
+                        placeId != null -> "Linked to Google"
+                        else -> "Not linked to Google"
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (google.checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+            google.message?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (!viewModel.canLinkGoogle && placeId == null) {
+                Text(
+                    "Add your Places API key in Settings to link restaurants with Google (free).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (placeId != null) {
+                    OutlinedButton(onClick = {
+                        uriHandler.openUri(
+                            "https://www.google.com/maps/search/?api=1&query=" +
+                                Uri.encode(viewModel.form.name.ifBlank { "Restaurant" }) +
+                                "&query_place_id=" + Uri.encode(placeId)
+                        )
+                    }) { Text("Check on Google Maps") }
+                    TextButton(onClick = viewModel::removeGoogleLink) { Text("Remove") }
+                } else if (viewModel.canLinkGoogle) {
+                    OutlinedButton(onClick = viewModel::findOnGoogle, enabled = !google.checking) {
+                        Text("Find on Google")
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** The point set on the map, with its address. */
