@@ -1,5 +1,14 @@
 package com.example.restaurantreviews.ui.restaurants
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Surface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -88,7 +97,18 @@ fun RestaurantListScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val city by viewModel.city.collectAsStateWithLifecycle()
-    val areas by viewModel.areas.collectAsStateWithLifecycle()
+    val expanded by viewModel.expanded.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    // Letter picked on the A–Z bar; we scroll once that letter is the only open group
+    var jumpTo by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    LaunchedEffect(jumpTo, expanded) {
+        val target = jumpTo ?: return@LaunchedEffect
+        if (expanded == setOf(target.first)) {
+            // 3 items come before the first letter header (see the note in the list)
+            listState.animateScrollToItem(3 + target.second)
+            jumpTo = null
+        }
+    }
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val download by viewModel.download.collectAsStateWithLifecycle()
     val link by viewModel.link.collectAsStateWithLifecycle()
@@ -111,6 +131,9 @@ fun RestaurantListScreen(
             useMyLocation()
         }
     }
+
+    // Back from an opened area returns to the short home screen
+    BackHandler(enabled = state.area != null && query.isBlank()) { viewModel.selectArea(null) }
 
     Scaffold(
         topBar = {
@@ -183,14 +206,17 @@ fun RestaurantListScreen(
         },
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize(),
             contentPadding = PaddingValues(bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // Note: exactly 3 items come before the letter groups (city, controls, area header);
+            // the A–Z bar relies on this to scroll to a letter.
             if (city == null) {
-                item {
+                item(key = "city") {
                     ChooseCityCard(
                         locating = locate.running,
                         error = locate.error,
@@ -199,7 +225,7 @@ fun RestaurantListScreen(
                     )
                 }
             } else {
-                item {
+                item(key = "city") {
                     CityStatusCard(
                         city = city!!,
                         total = stats.total,
@@ -219,14 +245,14 @@ fun RestaurantListScreen(
                 }
             }
 
-            item {
+            item(key = "controls") {
                 OutlinedTextField(
                     value = query,
                     onValueChange = viewModel::onQueryChange,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    placeholder = { Text("Search name, cuisine or address") },
+                    placeholder = { Text("Search name, cuisine, area or address") },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
@@ -237,23 +263,6 @@ fun RestaurantListScreen(
                     },
                     singleLine = true,
                 )
-                if (areas.isNotEmpty()) {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        item {
-                            FilterChip(selected = state.area == null, onClick = { viewModel.selectArea(null) }, label = { Text("All areas") })
-                        }
-                        items(areas, key = { it.name }) { a ->
-                            FilterChip(
-                                selected = state.area == a.name,
-                                onClick = { viewModel.selectArea(a.name) },
-                                label = { Text("${a.name} (${a.restaurantCount})") },
-                            )
-                        }
-                    }
-                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -267,13 +276,6 @@ fun RestaurantListScreen(
                         FilterChip(selected = state.sort == s, onClick = { viewModel.onSortChange(s) }, label = { Text(s.label) })
                     }
                 }
-                if (!state.isLoading) {
-                    Text(
-                        "${state.restaurants.size} restaurants",
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
-                }
             }
 
             when {
@@ -282,22 +284,186 @@ fun RestaurantListScreen(
                         CircularProgressIndicator()
                     }
                 }
-                state.restaurants.isEmpty() -> item {
-                    EmptyState(
-                        icon = Icons.Filled.Storefront,
-                        title = if (state.isFiltering) "No matches" else "No restaurants yet",
-                        message = if (state.isFiltering) "Try a different search or filter."
-                        else "Choose your city to download its restaurants, or tap + to add one.",
-                    )
+
+                state.mode == ListMode.SEARCH -> {
+                    item { SectionTitle("${state.restaurants.size} found") }
+                    if (state.restaurants.isEmpty()) item {
+                        EmptyState(icon = Icons.Filled.Storefront, title = "No matches", message = "Try a different name or filter.")
+                    }
+                    items(state.restaurants, key = { it.restaurant.id }) { item ->
+                        RestaurantCard(item, onClick = { onRestaurantClick(item.restaurant.id) })
+                    }
                 }
-                else -> items(state.restaurants, key = { it.restaurant.id }) { item ->
-                    RestaurantCard(item, onClick = { onRestaurantClick(item.restaurant.id) })
+
+                state.mode == ListMode.HOME -> {
+                    if (state.areaEntries.isEmpty()) {
+                        item {
+                            EmptyState(
+                                icon = Icons.Filled.Storefront,
+                                title = if (state.isFiltering) "No matches" else "No restaurants yet",
+                                message = if (state.isFiltering) "Try a different filter."
+                                else "Choose your city to download its restaurants, or tap + to add one.",
+                            )
+                        }
+                    } else {
+                        item { SectionTitle("My restaurants (${state.mine.size})") }
+                        if (state.mine.isEmpty()) item {
+                            Text(
+                                "Restaurants you review or add yourself show here.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
+                        items(state.mine, key = { "mine_${it.restaurant.id}" }) { item ->
+                            RestaurantCard(item, onClick = { onRestaurantClick(item.restaurant.id) })
+                        }
+                        item { SectionTitle("Areas") }
+                        items(state.areaEntries, key = { "area_${it.key}" }) { entry ->
+                            AreaRow(entry, onClick = { viewModel.selectArea(entry.key) })
+                        }
+                    }
+                }
+
+                else -> {
+                    item(key = "areaHeader") {
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(start = 4.dp, end = 16.dp),
+                            ) {
+                                IconButton(onClick = { viewModel.selectArea(null) }) {
+                                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "All areas")
+                                }
+                                Text(
+                                    state.areaLabel,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text("${state.shownCount}", style = MaterialTheme.typography.labelLarge)
+                            }
+                            if (state.isGrouped && state.groups.size > 1) {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    itemsIndexed(state.groups, key = { _, g -> g.letter }) { index, group ->
+                                        LetterChip(group.letter, selected = group.letter in expanded) {
+                                            viewModel.showOnlyLetter(group.letter)
+                                            jumpTo = group.letter to index
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (state.shownCount == 0) item {
+                        EmptyState(icon = Icons.Filled.Storefront, title = "No matches", message = "Try a different filter.")
+                    }
+                    if (state.isGrouped) {
+                        state.groups.forEach { group ->
+                            val open = group.letter in expanded
+                            item(key = "letter_${group.letter}") {
+                                LetterHeader(group.letter, group.items.size, open) { viewModel.toggleLetter(group.letter) }
+                            }
+                            if (open) {
+                                items(group.items, key = { it.restaurant.id }) { item ->
+                                    RestaurantCard(item, onClick = { onRestaurantClick(item.restaurant.id) })
+                                }
+                            }
+                        }
+                    } else {
+                        items(state.restaurants, key = { it.restaurant.id }) { item ->
+                            RestaurantCard(item, onClick = { onRestaurantClick(item.restaurant.id) })
+                        }
+                    }
                 }
             }
 
             if (city != null && stats.total > 0) {
                 item { OsmAttribution(Modifier.padding(horizontal = 16.dp)) }
             }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+    )
+}
+
+@Composable
+private fun AreaRow(entry: AreaEntry, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                if (entry.key == AREA_ALL) Icons.Filled.Storefront else Icons.Filled.LocationOn,
+                null,
+                Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                entry.label,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text("${entry.count}", style = MaterialTheme.typography.labelLarge)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
+        }
+    }
+}
+
+@Composable
+private fun LetterChip(letter: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(36.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(letter, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun LetterHeader(letter: String, count: Int, open: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(letter, style = MaterialTheme.typography.titleLarge, modifier = Modifier.width(36.dp))
+            Text(
+                "$count restaurant${if (count == 1) "" else "s"}",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = if (open) "Close $letter" else "Open $letter",
+            )
         }
     }
 }
