@@ -26,6 +26,12 @@ data class CityCandidate(
     val east: Double,
 )
 
+/** Address found for a map point; [suburb] is used as the restaurant's area. */
+data class PointAddress(val text: String, val suburb: String?)
+
+/** A place or address found by name. */
+data class PlaceHit(val label: String, val latitude: Double, val longitude: Double)
+
 /**
  * Free city lookup (OpenStreetMap Nominatim). Usage policy: identify the app,
  * at most one request per second, no search-as-you-type. We only search on a button press.
@@ -47,6 +53,44 @@ class NominatimApi {
             get("$BASE/search?format=jsonv2&addressdetails=1&accept-language=en&limit=8&featureType=settlement&q=$q")
         )
         (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::parse) }.distinctBy { it.id }
+    }
+
+    /** Street address at a map point, e.g. "12 Main Boulevard, Johar Town, Lahore". */
+    suspend fun reverseAddress(latitude: Double, longitude: Double): PointAddress? = withContext(Dispatchers.IO) {
+        val json = JSONObject(
+            get("$BASE/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat=$latitude&lon=$longitude")
+        )
+        if (json.has("error")) return@withContext null
+        val address = json.optJSONObject("address") ?: JSONObject()
+        fun pick(vararg keys: String): String? =
+            keys.asSequence().map { address.optString(it).trim() }.firstOrNull { it.isNotEmpty() }
+        val street = listOfNotNull(pick("house_number"), pick("road", "pedestrian", "footway"))
+            .joinToString(" ").ifBlank { null }
+        val suburb = pick("suburb", "neighbourhood", "quarter", "residential")
+        val text = listOfNotNull(street, suburb, pick("city", "town", "village"))
+            .distinct().joinToString(", ")
+            .ifBlank { json.optString("display_name") }
+        PointAddress(text, suburb)
+    }
+
+    /** Any place or address (to move the map there), preferring results inside the box. */
+    suspend fun searchPlace(
+        query: String,
+        south: Double?, west: Double?, north: Double?, east: Double?,
+    ): List<PlaceHit> = withContext(Dispatchers.IO) {
+        val q = URLEncoder.encode(query.trim(), "UTF-8")
+        val box = if (south != null && west != null && north != null && east != null) {
+            "&viewbox=$west,$north,$east,$south"
+        } else {
+            ""
+        }
+        val array = JSONArray(get("$BASE/search?format=jsonv2&accept-language=en&limit=5$box&q=$q"))
+        (0 until array.length()).mapNotNull { i ->
+            val o = array.optJSONObject(i) ?: return@mapNotNull null
+            val lat = o.optString("lat").toDoubleOrNull() ?: return@mapNotNull null
+            val lon = o.optString("lon").toDoubleOrNull() ?: return@mapNotNull null
+            PlaceHit(o.optString("display_name"), lat, lon)
+        }
     }
 
     /**

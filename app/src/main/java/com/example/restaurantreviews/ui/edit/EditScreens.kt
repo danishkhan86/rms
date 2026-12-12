@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
@@ -14,6 +15,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -21,6 +23,7 @@ import androidx.compose.ui.text.input.ImeAction
 import com.example.restaurantreviews.data.city.LocationHelper
 import com.example.restaurantreviews.data.kindLabel
 import com.example.restaurantreviews.ui.components.OsmAttribution
+import com.example.restaurantreviews.ui.components.PinRed
 import java.util.Locale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -119,6 +122,7 @@ private fun RequiredField(
 @Composable
 fun RestaurantEditScreen(
     onDone: () -> Unit,
+    onPickOnMap: (Double?, Double?) -> Unit,
     viewModel: RestaurantEditViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val form = viewModel.form
@@ -127,10 +131,13 @@ fun RestaurantEditScreen(
         onClose = onDone,
         onSave = { viewModel.save(onSaved = onDone) },
     ) {
+        val openMap = { viewModel.currentPoint.let { onPickOnMap(it?.first, it?.second) } }
         if (!viewModel.isEditing) {
-            PlaceFinder(viewModel)
-            HorizontalDivider()
+            PlaceFinder(viewModel, onAddThroughMap = openMap)
+        } else {
+            LocationSection(viewModel, onSetOnMap = openMap)
         }
+        HorizontalDivider()
         RequiredField("Name", form.name, { viewModel.update(form.copy(name = it)) }, viewModel.showErrors)
         RequiredField("Cuisine (e.g. Italian)", form.cuisine, { viewModel.update(form.copy(cuisine = it)) }, viewModel.showErrors)
         RequiredField("Address", form.address, { viewModel.update(form.copy(address = it)) }, viewModel.showErrors)
@@ -157,7 +164,7 @@ fun RestaurantEditScreen(
 
 /** "Find the restaurant" box: search OpenStreetMap by name or near you, then tap to fill the form. */
 @Composable
-private fun PlaceFinder(viewModel: RestaurantEditViewModel) {
+private fun PlaceFinder(viewModel: RestaurantEditViewModel, onAddThroughMap: () -> Unit) {
     val finder = viewModel.finder
     val context = LocalContext.current
     val focus = LocalFocusManager.current
@@ -186,6 +193,10 @@ private fun PlaceFinder(viewModel: RestaurantEditViewModel) {
         }
         OsmAttribution()
         return
+    }
+
+    finder.pin?.let { pin ->
+        PinCard(pin, onChange = onAddThroughMap, onClear = viewModel::clearPick)
     }
 
     Text("Find the restaurant", style = MaterialTheme.typography.titleMedium)
@@ -229,6 +240,11 @@ private fun PlaceFinder(viewModel: RestaurantEditViewModel) {
             Text("Near me")
         }
     }
+    OutlinedButton(onClick = onAddThroughMap, enabled = !finder.loading, modifier = Modifier.fillMaxWidth()) {
+        Icon(Icons.Filled.Map, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(if (finder.pin == null) "Add through map" else "Change location on map")
+    }
     if (finder.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
     finder.message?.let {
         Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -266,6 +282,54 @@ private fun PlaceFinder(viewModel: RestaurantEditViewModel) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** The point set on the map, with its address. */
+@Composable
+private fun PinCard(pin: MapPin, onChange: () -> Unit, onClear: (() -> Unit)?) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+        Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Place, null, tint = PinRed)
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Location set on the map", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    pin.address ?: String.format(Locale.US, "%.5f, %.5f", pin.latitude, pin.longitude),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            TextButton(onClick = onChange) { Text("Change") }
+            if (onClear != null) {
+                IconButton(onClick = onClear) { Icon(Icons.Filled.Close, contentDescription = "Clear") }
+            }
+        }
+    }
+}
+
+/** Editing an existing restaurant: set or move its location on the map. */
+@Composable
+private fun LocationSection(viewModel: RestaurantEditViewModel, onSetOnMap: () -> Unit) {
+    val finder = viewModel.finder
+    val pin = finder.pin
+    if (pin != null) {
+        PinCard(pin, onChange = onSetOnMap, onClear = null)
+    } else {
+        val hasPoint = viewModel.currentPoint != null
+        Text(
+            if (hasPoint) "Location is saved. You can move it on the map." else "No location saved yet.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedButton(onClick = onSetOnMap, enabled = !finder.loading, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.Map, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(if (hasPoint) "Change location on map" else "Set location on map")
+        }
+    }
+    if (finder.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+    finder.message?.takeIf { pin != null || finder.loading }?.let {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 private fun distanceLabel(meters: Double): String =

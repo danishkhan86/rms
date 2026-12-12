@@ -27,9 +27,16 @@ tracking.
 
 ## Location
 
-If you allow it, the app reads your **approximate location** (network-based, not exact GPS)
-once, to pick your city. The coordinates are sent to OpenStreetMap's Nominatim service to
-find the city name, and are not stored. You can refuse and choose your city by name instead.
+If you allow it, the app reads your **approximate location** (network-based) once, to pick
+your city. The coordinates are sent to OpenStreetMap's Nominatim service to find the city
+name, and are not stored. You can refuse and choose your city by name instead.
+
+When you tap **Near me** or **My location** while adding a restaurant, the app reads your
+location (precise, if you allowed it) to list OpenStreetMap restaurants or move the map
+around you. These coordinates go only to OpenStreetMap servers and are not stored.
+
+A point you set with **Add through map** is saved on your phone as that restaurant's
+location.
 
 ## Data sent to OpenStreetMap
 
@@ -37,6 +44,9 @@ find the city name, and are not stored. You can refuse and choose your city by n
   go to nominatim.openstreetmap.org.
 - **Restaurant download:** the city's map area goes to a public Overpass server
   (overpass-api.de, or a public mirror if it is busy).
+- **Adding a restaurant:** the name you search, or the point you picked on the map, goes to
+  Nominatim and Overpass to find restaurants and the address there.
+- **Maps:** map images (tiles) for the visible area are loaded from tile.openstreetmap.org.
 
 These servers receive your IP address with the request. See the
 [OSMF Privacy Policy](https://osmfoundation.org/wiki/Privacy_Policy).
@@ -47,11 +57,13 @@ When you use the Discover tab, the app sends requests to the **Google Maps Platf
 Places API**. A request contains your search (for example "restaurants in Gulberg
 Lahore"), the area's map coordinates, the Place ID you open, and your API key. When you use
 **Link with Google**, the app sends each OpenStreetMap restaurant's name and location
-and asks Google only for the matching Place ID. Google
+and asks Google only for the matching Place ID. When you open a restaurant that has a
+location, the app requests a **Google map image (Maps Static API)** of that location; the
+image is shown but not stored on your phone. Google
 also receives your device's IP address, as with any internet request. Google's use of
 this data is governed by the [Google Privacy Policy](https://policies.google.com/privacy).
 
-Your location is never sent to Google.
+Your own (phone) location is never sent to Google.
 
 ## Deleting your data
 

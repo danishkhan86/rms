@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -39,6 +40,9 @@ data class FoundPlace(
     /** Metres from the phone, for "near me" results */
     val distanceMeters: Double? = null,
 )
+
+/** What we know about a point the user picked on the map. */
+data class PointInfo(val address: String?, val area: String?, val nearby: List<FoundPlace>)
 
 data class DownloadState(val running: Boolean = false, val message: String? = null, val error: String? = null)
 
@@ -127,6 +131,29 @@ class CityRepository(
             }
             .sortedBy { it.distanceMeters }
             .take(40)
+    }
+
+    /**
+     * Address of a map point and (if [withNearby]) the OpenStreetMap restaurants within ~60 m of it.
+     * Never throws: a failed lookup just leaves that part empty.
+     */
+    suspend fun lookupPoint(latitude: Double, longitude: Double, withNearby: Boolean): PointInfo {
+        val city = selectedCity.value
+        val address = runCatching { nominatim.reverseAddress(latitude, longitude) }.getOrNull()
+        val nearby = if (!withNearby) emptyList() else runCatching {
+            withTimeoutOrNull(30_000) { overpass.nearby(latitude, longitude, 60) }.orEmpty()
+        }.getOrDefault(emptyList())
+            .map { found(city, it, Geo.distanceMeters(latitude, longitude, it.latitude, it.longitude)) }
+            .sortedBy { it.distanceMeters }
+        val areaPoint = OsmPlace("", "", latitude, longitude, "", null, null, null, null, null, address?.suburb)
+        val area = if (city != null) areaFor(areaPoint, parseAreas(city.areasJson)) else address?.suburb
+        return PointInfo(address?.text, area, nearby)
+    }
+
+    /** Moves the map: a place or address by name, near the selected city. */
+    suspend fun searchMapPlace(query: String): List<PlaceHit> {
+        val city = selectedCity.value
+        return nominatim.searchPlace(query, city?.south, city?.west, city?.north, city?.east)
     }
 
     /** The restaurant already saved for this OpenStreetMap place, if any (to avoid duplicates). */

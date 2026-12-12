@@ -28,6 +28,12 @@ class ReviewsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // OpenStreetMap tiles: identify the app (tile usage policy) and keep the tile cache in app storage
+        org.osmdroid.config.Configuration.getInstance().apply {
+            userAgentValue = NominatimApi.USER_AGENT
+            osmdroidBasePath = java.io.File(cacheDir, "osmdroid")
+            osmdroidTileCache = java.io.File(cacheDir, "osmdroid/tiles")
+        }
         val db = AppDatabase.build(this)
         repository = ReviewRepository(db.restaurantDao(), db.reviewDao())
         val keyStore = ApiKeyStore(this)

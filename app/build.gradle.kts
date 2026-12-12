@@ -81,6 +81,8 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
     implementation("io.coil-kt:coil-compose:2.7.0")
+    // Free OpenStreetMap map view (no API key, works without Google services)
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")

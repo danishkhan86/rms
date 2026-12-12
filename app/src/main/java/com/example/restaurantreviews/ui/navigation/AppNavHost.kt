@@ -24,6 +24,8 @@ import com.example.restaurantreviews.ui.discover.DiscoverScreen
 import com.example.restaurantreviews.ui.discover.PlaceDetailScreen
 import com.example.restaurantreviews.ui.edit.RestaurantEditScreen
 import com.example.restaurantreviews.ui.edit.ReviewEditScreen
+import com.example.restaurantreviews.ui.map.MAP_PICK_RESULT
+import com.example.restaurantreviews.ui.map.MapPickerScreen
 import com.example.restaurantreviews.ui.restaurants.RestaurantListScreen
 import com.example.restaurantreviews.ui.settings.SettingsScreen
 
@@ -37,10 +39,13 @@ object Routes {
     const val PLACE = "place/{placeId}"
     const val CITY = "city"
     const val SETTINGS = "settings"
+    const val MAP_PICK = "map_pick?lat={lat}&lng={lng}"
 
     fun detail(id: Long) = "restaurant/$id"
     fun editRestaurant(id: Long = -1L) = "restaurant_edit?id=$id"
     fun editReview(restaurantId: Long, reviewId: Long = -1L) = "review_edit/$restaurantId?reviewId=$reviewId"
+    fun mapPick(latitude: Double? = null, longitude: Double? = null) =
+        if (latitude != null && longitude != null) "map_pick?lat=$latitude&lng=$longitude" else "map_pick"
     fun place(placeId: String) = "place/${Uri.encode(placeId)}"
 }
 
@@ -104,7 +109,25 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
             )
         }
         composable(Routes.EDIT_RESTAURANT, arguments = listOf(longArg("id"))) {
-            RestaurantEditScreen(onDone = { navController.popBackStack() })
+            RestaurantEditScreen(
+                onDone = { navController.popBackStack() },
+                onPickOnMap = { lat, lng -> navController.navigate(Routes.mapPick(lat, lng)) },
+            )
+        }
+        composable(
+            Routes.MAP_PICK,
+            arguments = listOf(
+                navArgument("lat") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("lng") { type = NavType.StringType; nullable = true; defaultValue = null },
+            ),
+        ) {
+            MapPickerScreen(
+                onBack = { navController.popBackStack() },
+                onPicked = { lat, lng ->
+                    navController.previousBackStackEntry?.savedStateHandle?.set(MAP_PICK_RESULT, "$lat,$lng")
+                    navController.popBackStack()
+                },
+            )
         }
         composable(Routes.EDIT_REVIEW, arguments = listOf(longArg("restaurantId"), longArg("reviewId"))) {
             ReviewEditScreen(onDone = { navController.popBackStack() })
