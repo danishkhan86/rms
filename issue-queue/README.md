@@ -9,3 +9,6 @@ Files placed here are turned into GitHub Issues automatically by
 
 To update an existing issue instead, add `number: 3` to the front matter
 (title and body are replaced, labels are added).
+
+To close an issue, add `number: 7`, `action: close` and optionally `reason: not planned`
+(the body becomes a closing comment; title is not needed).

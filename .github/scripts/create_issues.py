@@ -1,6 +1,7 @@
 """Create GitHub Issues from issue-queue/*.md files, then delete those files.
 
 A file with `number: N` in its front matter updates issue #N (title, body, labels) instead.
+With `action: close` (and optional `reason: not planned`), issue #N is closed, with the body as comment.
 """
 import glob
 import os
@@ -23,7 +24,16 @@ for path in sorted(glob.glob("issue-queue/*.md")):
     title = meta.get("title") or "Untitled issue"
     labels = [l.strip() for l in meta.get("labels", "").split(",") if l.strip()]
     number = meta.get("number", "").lstrip("#")
-    if number:
+    action = meta.get("action", "").lower()
+    if number and action == "close":
+        cmd = ["gh", "issue", "close", number]
+        if meta.get("reason", "").lower() in ("not planned", "not_planned"):
+            cmd += ["--reason", "not planned"]
+        if body.strip():
+            cmd += ["--comment", body.strip()]
+        subprocess.check_call(cmd)
+        created.append(f"closed #{number}")
+    elif number:
         cmd = ["gh", "issue", "edit", number, "--title", title, "--body", body.strip() or "(no details)"]
         for label in labels:
             cmd += ["--add-label", label]
