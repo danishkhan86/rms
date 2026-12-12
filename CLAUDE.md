@@ -9,8 +9,9 @@
 - Android app "Review Manager" (Kotlin, Jetpack Compose, Room). See README.md.
 - Every push to `main` builds an APK on GitHub Actions and publishes it as a release
   (v1.0.<run number>). Changes to docs/, README.md or CLAUDE.md do not trigger a build.
-- Google Places policy: store only Place IDs; fetch names, ratings, reviews and photos fresh;
-  always show review/photo author attribution and "Google Maps" attribution.
+- Google Places policy: store only Place IDs. The user removed all paid Google features (#11):
+  no Google search, details, reviews, photos or static maps in the app. Use only free Google
+  features (IDs-only lookups, Maps URLs/intents) unless the user asks otherwise.
 
 ## Issue workflow (real GitHub Issues, created through a queue)
 - The user dictates issues in chat (often by voice, so text may be garbled Hindi/Urdu; ask if unclear).

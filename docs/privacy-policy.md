@@ -10,9 +10,6 @@ finding restaurants in any city. This policy explains what data the app handles.
 - **Restaurants and reviews you enter** in the Restaurants tab (names, addresses,
   reviewer names, ratings, comments, your replies). This data stays in a database on
   your phone. It is not uploaded anywhere.
-- **Saved places:** when you save a place from the Discover tab, the app stores
-  only its Google **Place ID**, the Lahore area name, and the date you saved it.
-  It does not store names, ratings, reviews or photos from Google.
 - **Cities you choose** (name, country and map area).
 - **Restaurant lists from OpenStreetMap** for those cities: names, locations, cuisine,
   phone numbers, websites and opening hours, published by OpenStreetMap under the Open
@@ -53,15 +50,12 @@ These servers receive your IP address with the request. See the
 
 ## Data sent to Google
 
-When you use the Discover tab, the app sends requests to the **Google Maps Platform
-Places API**. A request contains your search (for example "restaurants in Gulberg
-Lahore"), the area's map coordinates, the Place ID you open, and your API key. When you use
-**Link with Google**, the app sends each OpenStreetMap restaurant's name and location
-and asks Google only for the matching Place ID. When you open a restaurant that has a
-location, the app requests a **Google map image (Maps Static API)** of that location; the
-image is shown but not stored on your phone. Google
-also receives your device's IP address, as with any internet request. Google's use of
-this data is governed by the [Google Privacy Policy](https://policies.google.com/privacy).
+When you use **Link with Google**, the app sends each restaurant's name and location to the
+**Google Maps Platform Places API**, with your API key, and asks only for the matching
+**Place ID** (no names, ratings, reviews or photos are requested). Buttons such as
+**Open in Google Maps** open the Google Maps app or website, which then works under Google's
+own terms. Google also receives your device's IP address, as with any internet request.
+Google's use of this data is governed by the [Google Privacy Policy](https://policies.google.com/privacy).
 
 Your own (phone) location is never sent to Google.
 

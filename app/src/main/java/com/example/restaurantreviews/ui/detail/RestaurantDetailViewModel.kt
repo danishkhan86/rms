@@ -7,8 +7,6 @@ import com.example.restaurantreviews.data.Restaurant
 import com.example.restaurantreviews.data.Review
 import com.example.restaurantreviews.data.ReviewRepository
 import com.example.restaurantreviews.data.ReviewStats
-import com.example.restaurantreviews.data.places.ApiKeyStore
-import com.example.restaurantreviews.data.places.PlacesApi
 import com.example.restaurantreviews.ui.longArg
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,22 +44,7 @@ data class RestaurantDetailUiState(
 class RestaurantDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: ReviewRepository,
-    keyStore: ApiKeyStore,
-    private val placesApi: PlacesApi,
 ) : ViewModel() {
-    /** Google Static Map image of the restaurant (null without a key or location). */
-    fun staticMapUrl(r: Restaurant): String? {
-        val lat = r.latitude ?: return null
-        val lng = r.longitude ?: return null
-        return placesApi.staticMapUrl(lat, lng)
-    }
-
-    val mapHeaders: Map<String, String> get() = placesApi.authHeaders()
-
-    /** Whether a Google Places key is set (needed to show Google reviews inside the app). */
-    val hasKey: StateFlow<Boolean> = keyStore.key.map { it.isNotBlank() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, keyStore.key.value.isNotBlank())
-
     private val restaurantId = savedStateHandle.longArg("id")
     private val filter = MutableStateFlow(ReviewFilter.ALL)
     private val sort = MutableStateFlow(ReviewSort.NEWEST)

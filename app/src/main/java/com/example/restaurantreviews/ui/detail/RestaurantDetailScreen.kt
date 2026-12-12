@@ -4,10 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import coil.compose.AsyncImage
-import coil.request.CachePolicy
-import coil.request.ImageRequest
 import com.example.restaurantreviews.ui.components.OsmMap
 import com.example.restaurantreviews.ui.components.RedPin
 import androidx.compose.foundation.clickable
@@ -98,11 +94,9 @@ fun RestaurantDetailScreen(
     onEditRestaurant: (Long) -> Unit,
     onAddReview: (Long) -> Unit,
     onEditReview: (restaurantId: Long, reviewId: Long) -> Unit,
-    onOpenGoogleDetails: (placeId: String) -> Unit,
     viewModel: RestaurantDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
     val restaurant = state.restaurant
 
     var replyTarget by remember { mutableStateOf<Review?>(null) }
@@ -156,11 +150,7 @@ fun RestaurantDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
-                    RestaurantHeader(
-                        restaurant, state.stats, hasKey, onOpenGoogleDetails,
-                        staticMapUrl = viewModel.staticMapUrl(restaurant),
-                        mapHeaders = viewModel.mapHeaders,
-                    )
+                    RestaurantHeader(restaurant, state.stats)
                 }
                 item {
                     ReviewControls(
@@ -230,21 +220,16 @@ fun RestaurantDetailScreen(
 }
 
 /**
- * Map box: a Google Static Map image with a red marker (needs the API key), else a free
- * OpenStreetMap map with a red pin. The button at the bottom centre (or a tap anywhere) opens Google Maps.
- * The Google image is never stored on the phone (memory only), per Google Maps terms.
+ * Map box: a free OpenStreetMap map with a red pin. The button at the bottom centre
+ * (or a tap anywhere) opens the restaurant in Google Maps.
  */
 @Composable
 private fun LocationPreview(
     latitude: Double,
     longitude: Double,
-    staticMapUrl: String?,
-    headers: Map<String, String>,
     buttonLabel: String,
     onOpen: () -> Unit,
 ) {
-    val context = LocalContext.current
-    var googleFailed by remember(staticMapUrl) { mutableStateOf(false) }
     Box(
         Modifier
             .fillMaxWidth()
@@ -252,31 +237,16 @@ private fun LocationPreview(
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        if (staticMapUrl != null && !googleFailed) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(staticMapUrl)
-                    .apply { headers.forEach { (k, v) -> addHeader(k, v) } }
-                    .diskCachePolicy(CachePolicy.DISABLED)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = "Google map of this restaurant",
-                contentScale = ContentScale.Crop,
-                onError = { googleFailed = true },
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            OsmMap(latitude, longitude, zoom = 17.0, interactive = false, modifier = Modifier.fillMaxSize())
-            RedPin(Modifier.align(Alignment.Center))
-            Text(
-                "© OpenStreetMap contributors",
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
-        }
+        OsmMap(latitude, longitude, zoom = 17.0, interactive = false, modifier = Modifier.fillMaxSize())
+        RedPin(Modifier.align(Alignment.Center))
+        Text(
+            "© OpenStreetMap contributors",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        )
         // Tap anywhere on the map to open it
         Box(
             Modifier
@@ -300,10 +270,6 @@ private fun LocationPreview(
 private fun RestaurantHeader(
     restaurant: Restaurant,
     stats: ReviewStats,
-    hasKey: Boolean,
-    onOpenGoogleDetails: (String) -> Unit,
-    staticMapUrl: String?,
-    mapHeaders: Map<String, String>,
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -336,7 +302,7 @@ private fun RestaurantHeader(
             val lat = restaurant.latitude
             val lng = restaurant.longitude
             if (lat != null && lng != null) {
-                LocationPreview(lat, lng, staticMapUrl, mapHeaders, mapsLabel) { openInGoogleMaps(context, restaurant) }
+                LocationPreview(lat, lng, mapsLabel) { openInGoogleMaps(context, restaurant) }
             } else {
                 Button(onClick = { openInGoogleMaps(context, restaurant) }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.Map, null, Modifier.size(18.dp))
@@ -344,13 +310,6 @@ private fun RestaurantHeader(
                     Text(mapsLabel)
                 }
             }
-            val placeId = restaurant.googlePlaceId
-            if (placeId != null && hasKey) {
-                OutlinedButton(onClick = { onOpenGoogleDetails(placeId) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Google reviews inside the app (uses API)")
-                }
-            }
-
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(96.dp)) {
                     Text(

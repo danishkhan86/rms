@@ -17,15 +17,14 @@ This content stays on your device.
 
 ## 3. Google Maps content
 
-The Discover tab shows content provided by Google Maps Platform (places, ratings,
-reviews, photos). By using these features you agree to be bound by the
+The app finds Google Place IDs for restaurants ("Link with Google") and opens places in
+Google Maps ("Open in Google Maps"). It does not show Google ratings, reviews or photos
+inside the app. By using these features you agree to be bound by the
 [Google Maps / Google Earth Additional Terms of Service](https://maps.google.com/help/terms_maps/)
 and the [Google Privacy Policy](https://policies.google.com/privacy).
 
-- Google content is shown with the required attribution ("Google Maps" and the
-  names of review and photo authors).
 - You may not scrape, copy, store or redistribute Google Maps content outside the app.
-- The app keeps only Google Place IDs and loads all other details fresh from Google.
+- The app keeps only Google Place IDs.
 - Google content may be incomplete or out of date. Check important details, such
   as opening hours, with the restaurant.
 
@@ -38,7 +37,7 @@ or out of date.
 
 ## 5. API key
 
-To use the Discover tab you supply your own Google Places API key. You are
+To use "Link with Google" you supply your own Google Places API key. You are
 responsible for that key, its usage limits and any charges from Google. Restrict
 the key to this app, as described in the app's Settings screen.
 

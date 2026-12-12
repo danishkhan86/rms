@@ -38,7 +38,7 @@ class ReviewsApp : Application() {
         repository = ReviewRepository(db.restaurantDao(), db.reviewDao())
         val keyStore = ApiKeyStore(this)
         val placesApi = PlacesApi(this, keyStore)
-        placesRepository = PlacesRepository(placesApi, keyStore, db.savedPlaceDao())
+        placesRepository = PlacesRepository(placesApi, keyStore)
         cityRepository = CityRepository(
             this, db, db.cityDao(), db.restaurantDao(), OverpassApi(), NominatimApi(), placesApi, appScope,
         )

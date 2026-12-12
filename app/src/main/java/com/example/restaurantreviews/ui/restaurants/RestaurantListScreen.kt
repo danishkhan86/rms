@@ -38,7 +38,6 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -89,7 +88,6 @@ fun RestaurantListScreen(
     onRestaurantClick: (Long) -> Unit,
     onAddRestaurant: () -> Unit,
     onChooseCity: () -> Unit,
-    onGoogleSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     bottomBar: @Composable () -> Unit,
     viewModel: RestaurantListViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -155,9 +153,6 @@ fun RestaurantListScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onGoogleSearch) {
-                        Icon(Icons.Filled.TravelExplore, contentDescription = "Search Google")
-                    }
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(Icons.Filled.MoreVert, contentDescription = "More")

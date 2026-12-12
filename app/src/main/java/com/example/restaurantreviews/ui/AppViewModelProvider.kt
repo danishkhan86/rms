@@ -10,8 +10,6 @@ import com.example.restaurantreviews.ReviewsApp
 import com.example.restaurantreviews.data.ReviewRepository
 import com.example.restaurantreviews.data.places.PlacesRepository
 import com.example.restaurantreviews.ui.dashboard.DashboardViewModel
-import com.example.restaurantreviews.ui.discover.DiscoverViewModel
-import com.example.restaurantreviews.ui.discover.PlaceDetailViewModel
 import com.example.restaurantreviews.ui.city.CityPickerViewModel
 import com.example.restaurantreviews.ui.settings.SettingsViewModel
 import com.example.restaurantreviews.ui.detail.RestaurantDetailViewModel
@@ -25,11 +23,9 @@ object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer { RestaurantListViewModel(repository(), app().cityRepository, placesRepository().keyStore) }
         initializer { DashboardViewModel(repository()) }
-        initializer { RestaurantDetailViewModel(createSavedStateHandle(), repository(), placesRepository().keyStore, placesRepository().api) }
+        initializer { RestaurantDetailViewModel(createSavedStateHandle(), repository()) }
         initializer { RestaurantEditViewModel(createSavedStateHandle(), repository(), app().cityRepository) }
         initializer { ReviewEditViewModel(createSavedStateHandle(), repository()) }
-        initializer { DiscoverViewModel(placesRepository(), app().cityRepository) }
-        initializer { PlaceDetailViewModel(createSavedStateHandle(), placesRepository()) }
         initializer { SettingsViewModel(app(), placesRepository()) }
         initializer { CityPickerViewModel(app().cityRepository) }
         initializer { MapPickerViewModel(createSavedStateHandle(), app().cityRepository) }

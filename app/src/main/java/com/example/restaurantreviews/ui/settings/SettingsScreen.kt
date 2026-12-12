@@ -97,8 +97,8 @@ fun SettingsScreen(
         ) {
             Text("Google Places API key", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Needed for Google search and the Google map image on restaurant pages. Create one in Google Cloud " +
-                    "Console with \"Places API (New)\" and \"Maps Static API\" enabled. " +
+                "Used only for \"Link with Google\": it finds each restaurant's Google Place ID, a free lookup " +
+                    "(IDs only, no charge). Create one in Google Cloud Console with \"Places API (New)\" enabled. " +
                     "The key is stored only on this phone." +
                     if (viewModel.hasBuiltInKey) " A built-in key is used when this field is empty." else "",
                 style = MaterialTheme.typography.bodySmall,
@@ -135,7 +135,7 @@ fun SettingsScreen(
                     Text("Package name: ${viewModel.packageName}", style = MaterialTheme.typography.bodySmall)
                     Text("SHA-1: ${viewModel.certSha1}", style = MaterialTheme.typography.bodySmall)
                     Text(
-                        "Then under API restrictions allow only \"Places API (New)\" and \"Maps Static API\".",
+                        "Then under API restrictions allow only \"Places API (New)\".",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -148,9 +148,9 @@ fun SettingsScreen(
             LegalItem("Google Maps Terms of Service") { uriHandler.openUri(LegalLinks.GOOGLE_MAPS_TERMS) }
             LegalItem("Google Privacy Policy") { uriHandler.openUri(LegalLinks.GOOGLE_PRIVACY) }
             Text(
-                "Restaurant data in the Discover tab comes from Google Maps. By using it you agree to the Google Maps " +
-                    "Terms of Service. Only Google Place IDs are saved on your device; names, ratings, reviews and photos " +
-                    "are loaded fresh from Google each time.",
+                "\"Link with Google\" and \"Open in Google Maps\" use Google Maps. By using them you agree to the " +
+                    "Google Maps Terms of Service. Only Google Place IDs are saved on your device; the app does not " +
+                    "load or store names, ratings, reviews or photos from Google.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

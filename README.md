@@ -37,14 +37,11 @@ All data is stored on the device in a Room (SQLite) database, so no server is ne
   replies and flags. Lists work offline. "© OpenStreetMap contributors" is shown.
 - **Link with Google** (⋮ menu): a resumable job that finds each restaurant's Google **Place ID**
   with IDs-only Text Search near its OSM location. Only the Place ID is stored. The free
-  "Open in Google Maps" link then opens the exact place with its Google reviews and photos.
+  "Open in Google Maps" link then opens the exact place with its Google reviews and photos
+  (in the Google Maps app). IDs-only lookups are free.
 
-**Google search (🔍 icon, needs API key)**
-- Text Search ("restaurants in <area>, <city>", up to 60 results) or Nearby Search
-  (lat/lng + radius, `type=restaurant`) over the city and its busiest neighbourhoods.
-  **Scan all areas** merges them without duplicates.
-- Only Place IDs are saved. Details, reviews and photos are fetched fresh and shown with
-  author attribution and the "Google Maps" attribution.
+The app uses no paid Google features: it never loads Google names, ratings, reviews or
+photos. Google content is seen in the Google Maps app through the free "Open in Google Maps" link.
 
 Sample restaurants and reviews are added the first time the app runs.
 
@@ -56,12 +53,13 @@ Sample restaurants and reviews are added the first time the app runs.
 ## Google Places API key
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project, enable
-   billing, and enable **Places API (New)** and **Maps Static API** (map image on restaurant pages).
+   billing, and enable **Places API (New)**. The app only uses it for free IDs-only lookups
+   ("Link with Google"), so normal use costs nothing.
 2. Under **APIs & Services → Credentials**, create an **API key**.
 3. Restrict it: **Android apps** → package `com.example.restaurantreviews`, SHA-1
    `2D:6B:9E:A1:1C:F6:D7:65:9E:AF:43:72:B7:DA:4F:CC:84:08:3F:B1`. Under **API restrictions**,
-   allow only **Places API (New)** and **Maps Static API**.
-4. In the app, open **Discover → ⚙ Settings**, paste the key, and tap **Save key**.
+   allow only **Places API (New)**.
+4. In the app, open **⋮ → Settings**, paste the key, and tap **Save key**.
 
 Do not build the key into the public release APKs: anyone could download an APK and
 extract it.

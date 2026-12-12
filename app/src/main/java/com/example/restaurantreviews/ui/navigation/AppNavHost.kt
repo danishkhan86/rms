@@ -1,6 +1,5 @@
 package com.example.restaurantreviews.ui.navigation
 
-import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Restaurant
@@ -22,8 +21,6 @@ import androidx.navigation.navArgument
 import com.example.restaurantreviews.ui.city.CityPickerScreen
 import com.example.restaurantreviews.ui.dashboard.DashboardScreen
 import com.example.restaurantreviews.ui.detail.RestaurantDetailScreen
-import com.example.restaurantreviews.ui.discover.DiscoverScreen
-import com.example.restaurantreviews.ui.discover.PlaceDetailScreen
 import com.example.restaurantreviews.ui.edit.RestaurantEditScreen
 import com.example.restaurantreviews.ui.edit.ReviewEditScreen
 import com.example.restaurantreviews.ui.map.MAP_PICK_RESULT
@@ -37,8 +34,6 @@ object Routes {
     const val DETAIL = "restaurant/{id}"
     const val EDIT_RESTAURANT = "restaurant_edit?id={id}"
     const val EDIT_REVIEW = "review_edit/{restaurantId}?reviewId={reviewId}"
-    const val GOOGLE_SEARCH = "google_search"
-    const val PLACE = "place/{placeId}"
     const val CITY = "city"
     const val SETTINGS = "settings"
     const val MAP_PICK = "map_pick?lat={lat}&lng={lng}"
@@ -48,7 +43,6 @@ object Routes {
     fun editReview(restaurantId: Long, reviewId: Long = -1L) = "review_edit/$restaurantId?reviewId=$reviewId"
     fun mapPick(latitude: Double? = null, longitude: Double? = null) =
         if (latitude != null && longitude != null) "map_pick?lat=$latitude&lng=$longitude" else "map_pick"
-    fun place(placeId: String) = "place/${Uri.encode(placeId)}"
 }
 
 enum class TopLevelTab(val route: String, val label: String, val icon: ImageVector) {
@@ -90,7 +84,6 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onRestaurantClick = { navController.navigate(Routes.detail(it)) },
                 onAddRestaurant = { navController.navigate(Routes.editRestaurant()) },
                 onChooseCity = { navController.navigate(Routes.CITY) },
-                onGoogleSearch = { navController.navigate(Routes.GOOGLE_SEARCH) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 bottomBar = { MainBottomBar(TopLevelTab.RESTAURANTS) { navController.navigateToTab(it) } },
             )
@@ -107,7 +100,6 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 onEditRestaurant = { navController.navigate(Routes.editRestaurant(it)) },
                 onAddReview = { navController.navigate(Routes.editReview(it)) },
                 onEditReview = { restaurantId, reviewId -> navController.navigate(Routes.editReview(restaurantId, reviewId)) },
-                onOpenGoogleDetails = { navController.navigate(Routes.place(it)) },
             )
         }
         composable(Routes.EDIT_RESTAURANT, arguments = listOf(longArg("id"))) { entry ->
@@ -137,16 +129,6 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         }
         composable(Routes.EDIT_REVIEW, arguments = listOf(longArg("restaurantId"), longArg("reviewId"))) {
             ReviewEditScreen(onDone = { navController.popBackStack() })
-        }
-        composable(Routes.GOOGLE_SEARCH) {
-            DiscoverScreen(
-                onPlaceClick = { navController.navigate(Routes.place(it)) },
-                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onBack = { navController.popBackStack() },
-            )
-        }
-        composable(Routes.PLACE, arguments = listOf(navArgument("placeId") { type = NavType.StringType })) {
-            PlaceDetailScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.CITY) {
             CityPickerScreen(onDone = { navController.popBackStack() })

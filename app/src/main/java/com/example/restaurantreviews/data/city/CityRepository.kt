@@ -12,7 +12,6 @@ import com.example.restaurantreviews.data.RestaurantDao
 import com.example.restaurantreviews.data.kindLabel
 import com.example.restaurantreviews.data.places.PlacesApi
 import com.example.restaurantreviews.data.places.PlacesApiException
-import com.example.restaurantreviews.data.places.SearchArea
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -301,21 +300,6 @@ class CityRepository(
     fun stopLinking() { linkJob?.cancel() }
 
     fun retryNoMatch(city: City) { scope.launch { restaurantDao.resetNoMatch(city.id) } }
-
-    /**
-     * Circles for Google search in this city: the whole city first, then its busiest
-     * neighbourhoods (by number of downloaded restaurants).
-     */
-    fun googleAreas(city: City, areaCounts: List<AreaCount>): List<SearchArea> {
-        val halfHeight = Geo.distanceMeters(city.south, city.longitude, city.north, city.longitude) / 2
-        val halfWidth = Geo.distanceMeters(city.latitude, city.west, city.latitude, city.east) / 2
-        val whole = SearchArea(city.name, city.name, city.latitude, city.longitude, min(30_000.0, max(halfHeight, halfWidth)))
-        val points = parseAreas(city.areasJson).associateBy { it.name }
-        val ranked = areaCounts.mapNotNull { points[it.name] }.ifEmpty { points.values.toList() }
-        return listOf(whole) + ranked.take(15).map {
-            SearchArea(it.name, city.name, it.latitude, it.longitude, 2_000.0)
-        }
-    }
 
     private fun parseAreas(json: String): List<OsmArea> = runCatching {
         val array = JSONArray(json)
