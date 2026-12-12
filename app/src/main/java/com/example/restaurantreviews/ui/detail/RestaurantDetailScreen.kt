@@ -61,6 +61,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,7 +74,7 @@ import com.example.restaurantreviews.ui.AppViewModelProvider
 import com.example.restaurantreviews.data.kindLabel
 import com.example.restaurantreviews.ui.components.EmptyState
 import com.example.restaurantreviews.ui.components.OsmAttribution
-import com.example.restaurantreviews.ui.components.googleMapsUrl
+import com.example.restaurantreviews.ui.components.openInGoogleMaps
 import com.example.restaurantreviews.ui.components.RatingDistribution
 import com.example.restaurantreviews.ui.components.RatingStars
 import com.example.restaurantreviews.ui.components.formatDate
@@ -220,6 +221,7 @@ private fun RestaurantHeader(
     onOpenGoogleDetails: (String) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -245,7 +247,7 @@ private fun RestaurantHeader(
             }
             restaurant.openingHours?.let { IconLine(Icons.Filled.Schedule, it) }
 
-            Button(onClick = { uriHandler.openUri(googleMapsUrl(restaurant)) }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { openInGoogleMaps(context, restaurant) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Map, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(if (restaurant.googlePlaceId != null) "Google Maps: reviews & photos" else "Open in Google Maps")

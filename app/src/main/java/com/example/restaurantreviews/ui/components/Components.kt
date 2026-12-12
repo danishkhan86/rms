@@ -1,5 +1,8 @@
 package com.example.restaurantreviews.ui.components
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -170,15 +173,45 @@ fun OsmAttribution(modifier: Modifier = Modifier) {
     )
 }
 
-/** Free Google Maps link (Maps URLs need no API key). Uses the Place ID when we have one. */
+/**
+ * Free Google Maps link (Maps URLs need no API key). Uses the Place ID when we have one;
+ * otherwise searches the restaurant's name together with its address, so Google opens the
+ * restaurant's own listing instead of a bare pin on the OpenStreetMap coordinate.
+ */
 fun googleMapsUrl(r: Restaurant): String {
     val placeId = r.googlePlaceId
-    val lat = r.latitude
-    val lng = r.longitude
     return when {
         placeId != null ->
             "https://www.google.com/maps/search/?api=1&query=${Uri.encode(r.name)}&query_place_id=${Uri.encode(placeId)}"
-        lat != null && lng != null -> "https://www.google.com/maps/search/?api=1&query=$lat,$lng"
-        else -> "https://www.google.com/maps/search/?api=1&query=${Uri.encode(r.name + ", " + r.address)}"
+        else -> "https://www.google.com/maps/search/?api=1&query=" +
+            Uri.encode(listOf(r.name, r.address).filter { it.isNotBlank() }.joinToString(", "))
+    }
+}
+
+/**
+ * Opens the restaurant in Google Maps at its real listing.
+ * Without a Place ID, the Maps app searches the restaurant's name around its coordinates
+ * (geo:lat,lng?q=name), which lands on Google's own pin rather than the OSM point.
+ */
+fun openInGoogleMaps(context: Context, r: Restaurant) {
+    val lat = r.latitude
+    val lng = r.longitude
+    if (r.googlePlaceId == null && lat != null && lng != null) {
+        val geo = Uri.parse("geo:$lat,$lng?q=" + Uri.encode(r.name))
+        val intent = Intent(Intent.ACTION_VIEW, geo)
+            .setPackage("com.google.android.apps.maps")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+            return
+        } catch (_: ActivityNotFoundException) {
+            // Google Maps app not installed: fall back to the web link below
+        }
+    }
+    try {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(googleMapsUrl(r))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    } catch (_: ActivityNotFoundException) {
     }
 }
