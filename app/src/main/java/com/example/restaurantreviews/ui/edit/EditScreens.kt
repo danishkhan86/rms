@@ -1,5 +1,27 @@
 package com.example.restaurantreviews.ui.edit
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import com.example.restaurantreviews.data.city.LocationHelper
+import com.example.restaurantreviews.data.kindLabel
+import com.example.restaurantreviews.ui.components.OsmAttribution
+import java.util.Locale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -105,6 +127,10 @@ fun RestaurantEditScreen(
         onClose = onDone,
         onSave = { viewModel.save(onSaved = onDone) },
     ) {
+        if (!viewModel.isEditing) {
+            PlaceFinder(viewModel)
+            HorizontalDivider()
+        }
         RequiredField("Name", form.name, { viewModel.update(form.copy(name = it)) }, viewModel.showErrors)
         RequiredField("Cuisine (e.g. Italian)", form.cuisine, { viewModel.update(form.copy(cuisine = it)) }, viewModel.showErrors)
         RequiredField("Address", form.address, { viewModel.update(form.copy(address = it)) }, viewModel.showErrors)
@@ -128,6 +154,122 @@ fun RestaurantEditScreen(
         }
     }
 }
+
+/** "Find the restaurant" box: search OpenStreetMap by name or near you, then tap to fill the form. */
+@Composable
+private fun PlaceFinder(viewModel: RestaurantEditViewModel) {
+    val finder = viewModel.finder
+    val context = LocalContext.current
+    val focus = LocalFocusManager.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        if (result.values.any { it }) viewModel.nearMe() else viewModel.locationDenied()
+    }
+
+    val picked = finder.picked
+    if (picked != null) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+            Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Place, null)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(picked.place.name, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (finder.alreadySaved) "Already in your list. Saving updates it (no duplicate)."
+                        else "Location and details picked from OpenStreetMap. You can still edit below.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                IconButton(onClick = viewModel::clearPick) { Icon(Icons.Filled.Close, contentDescription = "Clear") }
+            }
+        }
+        OsmAttribution()
+        return
+    }
+
+    Text("Find the restaurant", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "Search by name" + (viewModel.cityName?.let { " in $it" } ?: "") +
+            " or pick one near you. Its name, address, location and details fill in automatically.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedTextField(
+        value = finder.query,
+        onValueChange = viewModel::updateQuery,
+        label = { Text("Restaurant name") },
+        singleLine = true,
+        leadingIcon = { Icon(Icons.Filled.Search, null) },
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); viewModel.search() }),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = { focus.clearFocus(); viewModel.search() },
+            enabled = !finder.loading,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(Icons.Filled.Search, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Search")
+        }
+        OutlinedButton(
+            onClick = {
+                focus.clearFocus()
+                if (LocationHelper.hasPermission(context)) viewModel.nearMe()
+                else permissionLauncher.launch(LocationHelper.PERMISSIONS)
+            },
+            enabled = !finder.loading,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Near me")
+        }
+    }
+    if (finder.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+    finder.message?.let {
+        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    if (finder.results.isNotEmpty()) {
+        Card {
+            Column {
+                finder.results.forEachIndexed { index, result ->
+                    if (index > 0) HorizontalDivider()
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.pick(result) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Text(result.place.name, style = MaterialTheme.typography.titleSmall)
+                        val details = listOfNotNull(
+                            result.place.cuisine ?: kindLabel(result.place.kind),
+                            result.distanceMeters?.let { distanceLabel(it) },
+                        ).joinToString(" · ")
+                        if (details.isNotEmpty()) {
+                            Text(details, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                        if (result.address.isNotBlank()) {
+                            Text(result.address, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+        OsmAttribution()
+    }
+    Text(
+        "Not listed? Fill in the form below yourself.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private fun distanceLabel(meters: Double): String =
+    if (meters < 1_000) "${meters.toInt()} m away" else String.format(Locale.US, "%.1f km away", meters / 1_000)
 
 @Composable
 fun ReviewEditScreen(

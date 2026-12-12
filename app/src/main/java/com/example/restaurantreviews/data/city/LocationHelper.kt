@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /**
- * Approximate (network/coarse) location, only used to pick the default city.
+ * Device location: approximate to pick the default city, precise (if allowed) for "restaurants near me".
  * Uses the platform LocationManager, so it also works on phones without Google services.
  */
 object LocationHelper {
@@ -26,17 +26,32 @@ object LocationHelper {
     fun hasPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, PERMISSION) == PackageManager.PERMISSION_GRANTED
 
+    /** Both location permissions; the user can still choose "approximate" in the system dialog. */
+    val PERMISSIONS = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+
+    fun hasPrecisePermission(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Current location. [precise] prefers GPS (when allowed) and only accepts a fix from the last
+     * two minutes; otherwise an approximate fix up to an hour old is fine (enough to find the city).
+     */
     @SuppressLint("MissingPermission")
-    suspend fun currentLocation(context: Context): Location? {
+    suspend fun currentLocation(context: Context, precise: Boolean = false): Location? {
         if (!hasPermission(context)) return null
         val lm = context.getSystemService(LocationManager::class.java) ?: return null
-        val providers = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)
-            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+        val order = if (precise && hasPrecisePermission(context)) {
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+        } else {
+            listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+        }
+        val providers = order.filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
 
         val last = providers
             .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
             .maxByOrNull { it.time }
-        if (last != null && System.currentTimeMillis() - last.time < 60 * 60 * 1000L) return last
+        val maxAge = if (precise) 2 * 60 * 1000L else 60 * 60 * 1000L
+        if (last != null && System.currentTimeMillis() - last.time < maxAge) return last
 
         val provider = providers.firstOrNull { it != LocationManager.PASSIVE_PROVIDER } ?: return last
         val fresh = withTimeoutOrNull(20_000) { requestOnce(context, lm, provider) }

@@ -49,6 +49,57 @@ class NominatimApi {
         (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::parse) }.distinctBy { it.id }
     }
 
+    /**
+     * Restaurants, fast food places and cafes matching a name (e.g. "Cafe Aylanto"), searched
+     * inside the given box when there is one. Called only when the user presses Search.
+     */
+    suspend fun searchRestaurants(
+        query: String,
+        south: Double?, west: Double?, north: Double?, east: Double?,
+    ): List<OsmPlace> = withContext(Dispatchers.IO) {
+        val q = URLEncoder.encode(query.trim(), "UTF-8")
+        val box = if (south != null && west != null && north != null && east != null) {
+            "&viewbox=$west,$north,$east,$south&bounded=1"
+        } else {
+            ""
+        }
+        val array = JSONArray(
+            get("$BASE/search?format=jsonv2&addressdetails=1&extratags=1&namedetails=1&accept-language=en&limit=20$box&q=$q")
+        )
+        (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::parsePlace) }.distinctBy { it.osmId }
+    }
+
+    private fun parsePlace(json: JSONObject): OsmPlace? {
+        val kind = json.optString("type")
+        if (json.optString("category") != "amenity" || kind !in FOOD_KINDS) return null
+        val lat = json.optString("lat").toDoubleOrNull() ?: return null
+        val lon = json.optString("lon").toDoubleOrNull() ?: return null
+        val names = json.optJSONObject("namedetails") ?: JSONObject()
+        val name = names.optString("name:en").ifBlank { json.optString("name") }.ifBlank { names.optString("name") }
+            .trim().ifEmpty { return null }
+        val address = json.optJSONObject("address") ?: JSONObject()
+        val extra = json.optJSONObject("extratags") ?: JSONObject()
+        fun pick(obj: JSONObject, vararg keys: String): String? =
+            keys.asSequence().map { obj.optString(it).trim() }.firstOrNull { it.isNotEmpty() }
+
+        val suburb = pick(address, "suburb", "neighbourhood", "quarter")
+        val street = listOfNotNull(pick(address, "house_number"), pick(address, "road")).joinToString(" ").ifBlank { null }
+        return OsmPlace(
+            osmId = "${json.optString("osm_type")}/${json.optLong("osm_id")}",
+            name = name,
+            latitude = lat,
+            longitude = lon,
+            kind = kind,
+            cuisine = pick(extra, "cuisine")?.split(';')?.joinToString(", ") { it.trim().replace('_', ' ') },
+            phone = pick(extra, "phone", "contact:phone"),
+            website = pick(extra, "website", "contact:website"),
+            openingHours = pick(extra, "opening_hours"),
+            address = listOfNotNull(street, suburb, pick(address, "city", "town", "village"))
+                .joinToString(", ").ifBlank { null },
+            suburbTag = suburb,
+        )
+    }
+
     private fun parse(json: JSONObject): CityCandidate? {
         val lat = json.optString("lat").toDoubleOrNull() ?: return null
         val lon = json.optString("lon").toDoubleOrNull() ?: return null
@@ -93,7 +144,7 @@ class NominatimApi {
         }
         try {
             val code = conn.responseCode
-            if (code !in 200..299) throw IOException("City lookup failed (HTTP $code)")
+            if (code !in 200..299) throw IOException("OpenStreetMap lookup failed (HTTP $code)")
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()
@@ -104,5 +155,6 @@ class NominatimApi {
         private const val BASE = "https://nominatim.openstreetmap.org"
         const val USER_AGENT = "ReviewManager-Android/1.0"
         private const val MAX_HALF_SIZE = 0.3
+        private val FOOD_KINDS = setOf("restaurant", "fast_food", "cafe", "food_court")
     }
 }

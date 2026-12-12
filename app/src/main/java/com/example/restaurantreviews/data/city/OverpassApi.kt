@@ -35,14 +35,27 @@ data class OsmCityData(val places: List<OsmPlace>, val areas: List<OsmArea>)
 /** Downloads named restaurants, fast food places, cafes and neighbourhoods inside a box (free, no key). */
 class OverpassApi {
 
-    suspend fun fetch(south: Double, west: Double, north: Double, east: Double): OsmCityData =
+    suspend fun fetch(south: Double, west: Double, north: Double, east: Double): OsmCityData {
+        val bbox = String.format(Locale.US, "%.5f,%.5f,%.5f,%.5f", south, west, north, east)
+        val query = "[out:json][timeout:180];" +
+            "nwr[\"amenity\"~\"^(restaurant|fast_food|cafe|food_court)$\"][\"name\"]($bbox);" +
+            "out center;" +
+            "node[\"place\"~\"^(suburb|neighbourhood|quarter)$\"][\"name\"]($bbox);" +
+            "out;"
+        return run(query)
+    }
+
+    /** Named restaurants, fast food places and cafes within [radiusMeters] of a point. */
+    suspend fun nearby(latitude: Double, longitude: Double, radiusMeters: Int): List<OsmPlace> {
+        val around = String.format(Locale.US, "%d,%.6f,%.6f", radiusMeters, latitude, longitude)
+        val query = "[out:json][timeout:25];" +
+            "nwr[\"amenity\"~\"^(restaurant|fast_food|cafe|food_court)$\"][\"name\"](around:$around);" +
+            "out center;"
+        return run(query).places
+    }
+
+    private suspend fun run(query: String): OsmCityData =
         withContext(Dispatchers.IO) {
-            val bbox = String.format(Locale.US, "%.5f,%.5f,%.5f,%.5f", south, west, north, east)
-            val query = "[out:json][timeout:180];" +
-                "nwr[\"amenity\"~\"^(restaurant|fast_food|cafe|food_court)$\"][\"name\"]($bbox);" +
-                "out center;" +
-                "node[\"place\"~\"^(suburb|neighbourhood|quarter)$\"][\"name\"]($bbox);" +
-                "out;"
             val problems = mutableListOf<String>()
             for (endpoint in ENDPOINTS) {
                 for (attempt in 0..1) {

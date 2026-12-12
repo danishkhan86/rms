@@ -25,7 +25,7 @@ object AppViewModelProvider {
         initializer { RestaurantListViewModel(repository(), app().cityRepository, placesRepository().keyStore) }
         initializer { DashboardViewModel(repository()) }
         initializer { RestaurantDetailViewModel(createSavedStateHandle(), repository(), placesRepository().keyStore) }
-        initializer { RestaurantEditViewModel(createSavedStateHandle(), repository()) }
+        initializer { RestaurantEditViewModel(createSavedStateHandle(), repository(), app().cityRepository) }
         initializer { ReviewEditViewModel(createSavedStateHandle(), repository()) }
         initializer { DiscoverViewModel(placesRepository(), app().cityRepository) }
         initializer { PlaceDetailViewModel(createSavedStateHandle(), placesRepository()) }

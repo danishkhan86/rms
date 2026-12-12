@@ -31,6 +31,15 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.max
 import kotlin.math.min
 
+/** A restaurant found on OpenStreetMap for the "New restaurant" form. */
+data class FoundPlace(
+    val place: OsmPlace,
+    val address: String,
+    val area: String?,
+    /** Metres from the phone, for "near me" results */
+    val distanceMeters: Double? = null,
+)
+
 data class DownloadState(val running: Boolean = false, val message: String? = null, val error: String? = null)
 
 data class LinkProgress(
@@ -92,6 +101,42 @@ class CityRepository(
     suspend fun cityAtCurrentLocation(): CityCandidate? {
         val location = LocationHelper.currentLocation(context) ?: return null
         return nominatim.reverse(location.latitude, location.longitude)
+    }
+
+    /** Searches OpenStreetMap by name, inside the selected city when there is one. */
+    suspend fun findRestaurants(query: String): List<FoundPlace> {
+        val city = selectedCity.value
+        val places = nominatim.searchRestaurants(query, city?.south, city?.west, city?.north, city?.east)
+        return places.map { found(city, it, null) }
+    }
+
+    /**
+     * Restaurants around the phone (OpenStreetMap), nearest first.
+     * Returns null when the location is not available.
+     */
+    suspend fun restaurantsNearMe(): List<FoundPlace>? {
+        val location = LocationHelper.currentLocation(context, precise = true) ?: return null
+        val radius = when {
+            !location.hasAccuracy() -> 300
+            else -> location.accuracy.toInt().coerceIn(150, 1_500)
+        }
+        val city = selectedCity.value
+        return overpass.nearby(location.latitude, location.longitude, radius)
+            .map {
+                found(city, it, Geo.distanceMeters(location.latitude, location.longitude, it.latitude, it.longitude))
+            }
+            .sortedBy { it.distanceMeters }
+            .take(40)
+    }
+
+    /** The restaurant already saved for this OpenStreetMap place, if any (to avoid duplicates). */
+    suspend fun existingRestaurant(cityId: String?, osmId: String): Restaurant? =
+        if (cityId == null) null else restaurantDao.osmInCity(cityId).firstOrNull { it.osmId == osmId }
+
+    private fun found(city: City?, p: OsmPlace, distance: Double?): FoundPlace {
+        val area = if (city != null) areaFor(p, parseAreas(city.areasJson)) else p.suburbTag
+        val address = p.address ?: listOfNotNull(area, city?.name).joinToString(", ")
+        return FoundPlace(p, address, area, distance)
     }
 
     /** Saves (if new) and selects the city; downloads its restaurants the first time. */
