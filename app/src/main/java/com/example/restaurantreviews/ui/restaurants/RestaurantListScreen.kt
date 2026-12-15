@@ -89,6 +89,7 @@ fun RestaurantListScreen(
     onAddRestaurant: () -> Unit,
     onChooseCity: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSearch: () -> Unit,
     bottomBar: @Composable () -> Unit,
     viewModel: RestaurantListViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
@@ -153,6 +154,9 @@ fun RestaurantListScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onOpenSearch) {
+                        Icon(Icons.Filled.Search, contentDescription = "Search restaurants by location")
+                    }
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(Icons.Filled.MoreVert, contentDescription = "More")
@@ -571,7 +575,7 @@ private fun CityStatusCard(
 }
 
 @Composable
-private fun RestaurantCard(item: RestaurantWithStats, onClick: () -> Unit) {
+internal fun RestaurantCard(item: RestaurantWithStats, onClick: () -> Unit, distanceMeters: Double? = null) {
     val r = item.restaurant
     Card(
         onClick = onClick,
@@ -597,8 +601,12 @@ private fun RestaurantCard(item: RestaurantWithStats, onClick: () -> Unit) {
                 }
             }
             Text(
-                listOfNotNull(kindLabel(r.kind), r.cuisine.takeIf { it != kindLabel(r.kind) }, r.area)
-                    .joinToString(" · "),
+                listOfNotNull(
+                    distanceMeters?.let { distanceText(it) },
+                    kindLabel(r.kind),
+                    r.cuisine.takeIf { it != kindLabel(r.kind) },
+                    r.area,
+                ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
@@ -628,3 +636,8 @@ private fun RestaurantCard(item: RestaurantWithStats, onClick: () -> Unit) {
         }
     }
 }
+
+/** "350 m away" / "1.2 km away" */
+internal fun distanceText(meters: Double): String =
+    if (meters < 1_000) "${meters.toInt()} m away"
+    else String.format(java.util.Locale.US, "%.1f km away", meters / 1_000)

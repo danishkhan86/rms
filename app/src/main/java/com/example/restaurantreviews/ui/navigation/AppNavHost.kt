@@ -29,6 +29,7 @@ import com.example.restaurantreviews.ui.edit.ReviewEditScreen
 import com.example.restaurantreviews.ui.map.MAP_PICK_RESULT
 import com.example.restaurantreviews.ui.map.MapPickerScreen
 import com.example.restaurantreviews.ui.restaurants.RestaurantListScreen
+import com.example.restaurantreviews.ui.search.SearchScreen
 import com.example.restaurantreviews.ui.settings.SettingsScreen
 
 object Routes {
@@ -39,6 +40,7 @@ object Routes {
     const val EDIT_REVIEW = "review_edit/{restaurantId}?reviewId={reviewId}"
     const val CITY = "city"
     const val SETTINGS = "settings"
+    const val SEARCH = "search"
     const val MAP_PICK = "map_pick?lat={lat}&lng={lng}"
 
     fun detail(id: Long) = "restaurant/$id"
@@ -100,6 +102,7 @@ fun AppNavHost(
                 onAddRestaurant = { navController.navigate(Routes.editRestaurant()) },
                 onChooseCity = { navController.navigate(Routes.CITY) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenSearch = { navController.navigate(Routes.SEARCH) },
                 bottomBar = { MainBottomBar(TopLevelTab.RESTAURANTS) { navController.navigateToTab(it) } },
             )
         }
@@ -150,6 +153,12 @@ fun AppNavHost(
         }
         composable(Routes.EDIT_REVIEW, arguments = listOf(longArg("restaurantId"), longArg("reviewId"))) {
             ReviewEditScreen(onDone = { navController.popBackStack() })
+        }
+        composable(Routes.SEARCH) {
+            SearchScreen(
+                onBack = { navController.popBackStack() },
+                onRestaurantClick = { navController.navigate(Routes.detail(it)) },
+            )
         }
         composable(Routes.CITY) {
             CityPickerScreen(onDone = { navController.popBackStack() })

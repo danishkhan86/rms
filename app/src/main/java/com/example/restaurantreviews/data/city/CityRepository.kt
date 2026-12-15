@@ -149,6 +149,9 @@ class CityRepository(
         return PointInfo(address?.text, area, nearby)
     }
 
+    /** The phone's current location (precise if allowed), or null. */
+    suspend fun currentLocation(): android.location.Location? = LocationHelper.currentLocation(context, precise = true)
+
     /** Whether the free Google Place ID lookup can run (a Places key is set). */
     val hasGoogleKey: Boolean get() = placesApi.hasKey
 

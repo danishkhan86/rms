@@ -15,6 +15,7 @@ import com.example.restaurantreviews.ui.settings.SettingsViewModel
 import com.example.restaurantreviews.ui.detail.RestaurantDetailViewModel
 import com.example.restaurantreviews.ui.edit.RestaurantEditViewModel
 import com.example.restaurantreviews.ui.map.MapPickerViewModel
+import com.example.restaurantreviews.ui.search.SearchViewModel
 import com.example.restaurantreviews.ui.edit.ReviewEditViewModel
 import com.example.restaurantreviews.ui.restaurants.RestaurantListViewModel
 
@@ -28,6 +29,7 @@ object AppViewModelProvider {
         initializer { ReviewEditViewModel(createSavedStateHandle(), repository()) }
         initializer { SettingsViewModel(app(), placesRepository()) }
         initializer { CityPickerViewModel(app().cityRepository) }
+        initializer { SearchViewModel(repository(), app().cityRepository) }
         initializer { MapPickerViewModel(createSavedStateHandle(), app().cityRepository) }
     }
 }
