@@ -13,6 +13,24 @@
   no Google search, details, reviews, photos or static maps in the app. Use only free Google
   features (IDs-only lookups, Maps URLs/intents) unless the user asks otherwise.
 
+## Rules for any future Google feature (agreed with the user: keep Google hits minimal)
+1. Local first: every search runs on the app's own list (OpenStreetMap + saved restaurants) first;
+   Google is called only when the user explicitly taps something like "Search on Google".
+2. Only on user action: never call Google on app start, list scrolling or screen changes.
+3. Prefer zero-call paths: Share from Google Maps (#12) and free Maps URLs/intents (reviews,
+   photos, directions, details open in the Google Maps app, not inside ours).
+4. Restrict every Google search to the user's country (region code from the country lock),
+   the selected city's bounds and the restaurant type, so results are right the first time.
+5. Autocomplete: at least 3 characters, ~500 ms debounce, cancel the previous request.
+6. Use session tokens, ending the session with the Place Details call (rest of session free).
+7. Field masks: request only the fields needed; Place IDs via IDs-only (free). Never request
+   rating, reviews, photos or other Enterprise fields.
+8. Store Place IDs forever and never look up a linked restaurant again; Google coordinates
+   may be cached for at most 30 days.
+9. Maps SDK maps are free: no Map ID, no Static Maps.
+10. Safety: per-device daily cap on Google searches (e.g. 30/day) in the app; tell the user to
+    set Cloud quotas (e.g. 300/day) and a budget alert; keys restricted to the app and needed APIs.
+
 ## Issue workflow (real GitHub Issues, created through a queue)
 - The user dictates issues in chat (often by voice, so text may be garbled Hindi/Urdu; ask if unclear).
   This session's token can push but cannot call the Issues API, so issues are created by
