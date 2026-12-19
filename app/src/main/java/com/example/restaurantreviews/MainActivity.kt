@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.example.restaurantreviews.ui.auth.AuthGate
 import com.example.restaurantreviews.ui.navigation.AppNavHost
 import com.example.restaurantreviews.ui.theme.RestaurantReviewsTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +20,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) readShare(intent)
         setContent {
             RestaurantReviewsTheme {
-                AppNavHost(sharedText = sharedText)
+                AuthGate {
+                    // A place shared while signed out waits in sharedText until the app opens (#15)
+                    AppNavHost(sharedText = sharedText)
+                }
             }
         }
     }

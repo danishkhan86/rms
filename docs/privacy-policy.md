@@ -1,6 +1,6 @@
 # Privacy Policy: Review Manager
 
-_Last updated: 11 December 2026 (v2)_
+_Last updated: 19 December 2026 (v3)_
 
 Review Manager ("the app") is an Android app for managing restaurant reviews and
 finding restaurants in any city. This policy explains what data the app handles.
@@ -18,6 +18,19 @@ finding restaurants in any city. This policy explains what data the app handles.
 - **Google Place IDs** found for those restaurants, if you use "Link with Google".
 - **Your Google Places API key**, if you enter one in Settings. It is kept on your phone
   and is sent only to Google with your search requests.
+
+## Your account (login)
+
+You must sign in to use the app, with your **Google account** or with an **email address and
+password**. Sign-in is handled by **Firebase Authentication**, a Google service. Firebase
+stores your account: email address, name, profile photo link (Google accounts), a user ID,
+the sign-in method, and sign-in times. Passwords are stored by Firebase in hashed form; the app
+never sees or saves them. Firebase sends the verification and password-reset emails.
+Google's use of this data is governed by the [Google Privacy Policy](https://policies.google.com/privacy)
+and the [Firebase privacy information](https://firebase.google.com/support/privacy).
+
+Your restaurants and reviews are **not** uploaded: they stay on your phone. Your name may be
+filled in as the reviewer name on new reviews, on your phone only.
 
 We do not run our own servers, and the app has no analytics, advertising or
 tracking.
@@ -69,6 +82,10 @@ address it redirects to. No other data is sent with that request.
 Your own (phone) location is never sent to Google.
 
 ## Deleting your data
+
+To delete your account, open **Settings → Delete my account** in the app. This deletes your
+Firebase account at once; the restaurants and reviews on your phone are kept until you delete
+them.
 
 Delete restaurants, reviews and saved places inside the app. To delete everything,
 open Android Settings → Apps → Review Manager → Storage → Clear data, or uninstall the

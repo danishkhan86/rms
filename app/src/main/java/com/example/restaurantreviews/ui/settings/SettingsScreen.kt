@@ -40,7 +40,22 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.lifecycle.viewModelScope
+import coil.compose.AsyncImage
+import com.example.restaurantreviews.data.auth.AuthRepository
+import com.example.restaurantreviews.data.auth.AuthUser
 import com.example.restaurantreviews.data.city.Country
+import kotlinx.coroutines.launch
 import com.example.restaurantreviews.data.city.CountryLock
 import com.example.restaurantreviews.data.places.AppSignature
 import kotlinx.coroutines.flow.StateFlow
@@ -58,7 +73,35 @@ class SettingsViewModel(
     application: Application,
     private val places: PlacesRepository,
     countryLock: CountryLock,
+    private val auth: AuthRepository,
 ) : ViewModel() {
+    /** Signed-in account (#15) */
+    val user: StateFlow<AuthUser?> = auth.user
+    var accountBusy by mutableStateOf(false)
+        private set
+    var accountMessage by mutableStateOf<String?>(null)
+        private set
+
+    fun signOut() = account { auth.signOut() }
+    fun deleteAccount() = account { auth.deleteAccount() }
+
+    private fun account(block: suspend () -> Unit) {
+        if (accountBusy) return
+        accountBusy = true
+        accountMessage = null
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                accountMessage = e.message
+            } finally {
+                accountBusy = false
+            }
+        }
+    }
+
     /** Country lock (#14): read-only */
     val country: StateFlow<Country?> = countryLock.country
     val packageName: String = application.packageName
@@ -76,6 +119,26 @@ fun SettingsScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     val country by viewModel.country.collectAsStateWithLifecycle()
+    val user by viewModel.user.collectAsStateWithLifecycle()
+    var confirmDelete by remember { mutableStateOf(false) }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete your account?") },
+            text = {
+                Text(
+                    "Your login account is deleted for good and you are signed out. " +
+                        "The restaurants and reviews on this phone are not deleted.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmDelete = false; viewModel.deleteAccount() }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
+    }
     var key by rememberSaveable { mutableStateOf(viewModel.savedKey) }
     var showKey by remember { mutableStateOf(false) }
     var savedMessage by remember { mutableStateOf<String?>(null) }
@@ -106,6 +169,40 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            user?.let { me ->
+                Text("Account", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (me.photoUrl != null) {
+                        AsyncImage(
+                            model = me.photoUrl,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp).clip(CircleShape),
+                        )
+                    } else {
+                        Icon(Icons.Filled.AccountCircle, null, Modifier.size(48.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        me.name?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                        me.email?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                        Text(
+                            "Signed in with ${me.methodLabel}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = viewModel::signOut, enabled = !viewModel.accountBusy) { Text("Sign out") }
+                    TextButton(onClick = { confirmDelete = true }, enabled = !viewModel.accountBusy) {
+                        Text("Delete my account", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                viewModel.accountMessage?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                HorizontalDivider()
+            }
             Text("Country", style = MaterialTheme.typography.titleMedium)
             Text(
                 country?.let { "${it.name} (${it.sourceLabel})" } ?: "Not detected yet. Turn on Location.",

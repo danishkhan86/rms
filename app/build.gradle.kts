@@ -7,6 +7,13 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Login (#15): the Firebase config is not committed. CI writes it from the GitHub secret
+// GOOGLE_SERVICES_JSON. Without it the APK still builds and the sign-in screen says
+// "Sign-in is not set up yet".
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.example.restaurantreviews"
     compileSdk = 35
@@ -83,6 +90,13 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     // Free OpenStreetMap map view (no API key, works without Google services)
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+
+    // Login (#15): Firebase Authentication + Google sign-in through Credential Manager
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")

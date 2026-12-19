@@ -1,6 +1,6 @@
 # Terms of Use: Review Manager
 
-_Last updated: 11 December 2026_
+_Last updated: 19 December 2026_
 
 By installing or using the Review Manager app ("the app") you agree to these terms.
 
@@ -8,6 +8,12 @@ By installing or using the Review Manager app ("the app") you agree to these ter
 
 The app helps you record and manage restaurant reviews for restaurants in any city,
 using OpenStreetMap data and, optionally, Google Maps data. Use it only for lawful purposes.
+
+## 1a. Your account
+
+You need an account to use the app (Google account or email and password). Keep your password
+safe and do not use another person's account. You can delete your account at any time in
+Settings → Delete my account.
 
 ## 2. Your content
 

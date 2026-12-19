@@ -4,6 +4,7 @@ import android.app.Application
 import com.example.restaurantreviews.data.AppDatabase
 import com.example.restaurantreviews.data.ReviewRepository
 import com.example.restaurantreviews.data.SampleData
+import com.example.restaurantreviews.data.auth.AuthRepository
 import com.example.restaurantreviews.data.city.CityRepository
 import com.example.restaurantreviews.data.city.CountryLock
 import com.example.restaurantreviews.data.city.NominatimApi
@@ -24,6 +25,8 @@ class ReviewsApp : Application() {
         private set
     lateinit var cityRepository: CityRepository
         private set
+    lateinit var authRepository: AuthRepository
+        private set
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -35,6 +38,7 @@ class ReviewsApp : Application() {
             osmdroidBasePath = java.io.File(cacheDir, "osmdroid")
             osmdroidTileCache = java.io.File(cacheDir, "osmdroid/tiles")
         }
+        authRepository = AuthRepository(this)
         val db = AppDatabase.build(this)
         repository = ReviewRepository(db.restaurantDao(), db.reviewDao())
         val keyStore = ApiKeyStore(this)

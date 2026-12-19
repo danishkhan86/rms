@@ -31,6 +31,22 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Firebase config for login (optional secret)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          # The secret may hold the file itself or its base64; without it sign-in is disabled
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning title=Login disabled::No GOOGLE_SERVICES_JSON secret: this APK shows 'Sign-in is not set up yet'."
+          elif printf '%s' "$GOOGLE_SERVICES_JSON" | grep -q '^[[:space:]]*{'; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          else
+            printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+          fi
+          if [ -f app/google-services.json ]; then
+            python3 -c "import json; d=json.load(open('app/google-services.json')); print('Firebase project:', d['project_info']['project_id'])"
+          fi
+
       - name: Build APK and run unit tests
         run: |
           set -o pipefail

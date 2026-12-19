@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.restaurantreviews.data.Restaurant
 import com.example.restaurantreviews.data.Review
 import com.example.restaurantreviews.data.ReviewRepository
+import com.example.restaurantreviews.data.auth.AuthRepository
 import com.example.restaurantreviews.data.city.CityRepository
 import com.example.restaurantreviews.data.city.FoundPlace
 import com.example.restaurantreviews.data.kindLabel
@@ -353,6 +354,7 @@ data class ReviewForm(
 class ReviewEditViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: ReviewRepository,
+    auth: AuthRepository,
 ) : ViewModel() {
     private val restaurantId = savedStateHandle.longArg("restaurantId")
     private val reviewId = savedStateHandle.longArg("reviewId")
@@ -382,6 +384,11 @@ class ReviewEditViewModel(
                         comment = it.comment,
                     )
                 }
+            } else {
+                // New review: the signed-in user's name by default (#15)
+                val me = auth.user.value
+                val name = me?.name ?: me?.email?.substringBefore('@')
+                if (name != null && form.reviewerName.isBlank()) form = form.copy(reviewerName = name)
             }
         }
     }

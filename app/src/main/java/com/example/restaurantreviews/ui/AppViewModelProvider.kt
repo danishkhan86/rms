@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.restaurantreviews.ReviewsApp
 import com.example.restaurantreviews.data.ReviewRepository
 import com.example.restaurantreviews.data.places.PlacesRepository
+import com.example.restaurantreviews.ui.auth.AuthViewModel
 import com.example.restaurantreviews.ui.dashboard.DashboardViewModel
 import com.example.restaurantreviews.ui.city.CityPickerViewModel
 import com.example.restaurantreviews.ui.settings.SettingsViewModel
@@ -26,8 +27,9 @@ object AppViewModelProvider {
         initializer { DashboardViewModel(repository()) }
         initializer { RestaurantDetailViewModel(createSavedStateHandle(), repository()) }
         initializer { RestaurantEditViewModel(createSavedStateHandle(), repository(), app().cityRepository) }
-        initializer { ReviewEditViewModel(createSavedStateHandle(), repository()) }
-        initializer { SettingsViewModel(app(), placesRepository(), app().cityRepository.countryLock) }
+        initializer { ReviewEditViewModel(createSavedStateHandle(), repository(), app().authRepository) }
+        initializer { SettingsViewModel(app(), placesRepository(), app().cityRepository.countryLock, app().authRepository) }
+        initializer { AuthViewModel(app().authRepository) }
         initializer { CityPickerViewModel(app().cityRepository) }
         initializer { SearchViewModel(repository(), app().cityRepository) }
         initializer { MapPickerViewModel(createSavedStateHandle(), app().cityRepository) }

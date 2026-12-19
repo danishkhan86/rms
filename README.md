@@ -6,6 +6,12 @@ All data is stored on the device in a Room (SQLite) database, so no server is ne
 
 ## Features
 
+**Login (required)**
+- Sign in with a Google account (Credential Manager) or email + password (sign up, email
+  verification, forgot password), through Firebase Authentication (free).
+- Settings shows the account (name, email, photo) with **Sign out** and **Delete my account**.
+- Restaurants and reviews stay on the phone. New reviews use the signed-in name by default.
+
 **Country lock**
 - The app works only in the user's own country, detected from the phone's location
   (OpenStreetMap), else from the mobile network / SIM. It cannot be changed by hand; it
@@ -112,6 +118,18 @@ app/src/main/java/com/example/restaurantreviews/
 MVVM: each screen's ViewModel combines Room `Flow`s into one `StateFlow<UiState>`, so the UI
 updates by itself whenever data changes.
 
+## Login setup (Firebase)
+
+1. https://console.firebase.google.com → Add project → choose the existing Google Cloud project.
+2. Build → Authentication → Get started → Sign-in method: enable **Google** and **Email/Password**.
+3. Project settings → Your apps → Android: package `com.example.restaurantreviews`, SHA-1 of
+   `app/debug.keystore` (shown in the app's Settings). Download `google-services.json`.
+4. Never commit the file. On GitHub: Settings → Secrets and variables → Actions → New repository
+   secret `GOOGLE_SERVICES_JSON` = the file's contents (or its base64). The release workflow writes it
+   to `app/google-services.json`. For local builds, put the file there yourself (it is git-ignored).
+
+Without the file the APK still builds; the sign-in screen then says "Sign-in is not set up yet".
+
 ## Build and run
 
 Requirements: Android Studio Ladybug (2024.2) or newer, which includes JDK 17+ and Android SDK 35.
@@ -129,7 +147,7 @@ From the command line (with the SDK installed and `ANDROID_HOME` set):
 
 ## Ideas for next steps
 
-- Sign-in and roles (owner, manager, staff) with a cloud backend such as Firebase or your own REST API.
+- Shared reviews in the cloud with a read-only guest mode (#16), then roles (admin, owner).
 - Photos on reviews.
 - Import reviews from external platforms through their official APIs.
 - Reply templates, and push notifications for new negative reviews.

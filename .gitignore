@@ -8,3 +8,5 @@
 /captures/
 .externalNativeBuild/
 .cxx/
+# Firebase config: written by CI from the GOOGLE_SERVICES_JSON secret
+/app/google-services.json
