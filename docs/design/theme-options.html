@@ -1,0 +1,55 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Review Manager – theme options</title>
+<style>
+body{margin:0;padding:28px;background:#ECEAE6;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#222}
+h1{margin:0 0 4px;font-size:26px}.sub{margin:0 0 22px;color:#555;font-size:15px}
+.row{display:flex;gap:26px;flex-wrap:wrap}
+.opt{width:300px}.opt h2{margin:0 0 2px;font-size:20px}.opt p{margin:0 0 10px;font-size:13px;color:#555;min-height:34px}
+.phone{width:300px;height:600px;border-radius:30px;overflow:hidden;position:relative;box-shadow:0 8px 24px rgba(0,0,0,.18);background:var(--bg);color:var(--on)}
+.top{padding:18px 16px 8px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand{font-weight:800;font-size:21px;color:var(--p);letter-spacing:-.3px}.city{font-size:12px;margin-top:3px;color:var(--muted)}
+.city b{color:var(--p)}.menu{width:38px;height:38px;border-radius:12px;background:var(--p);color:var(--onp);display:grid;place-items:center;font-size:18px}
+.search{margin:6px 16px 12px;border:2px solid var(--p);border-radius:16px;padding:10px 12px;font-size:13px;color:var(--muted);background:var(--card)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px}
+.tile{border-radius:18px;padding:12px;height:78px;color:#fff;display:flex;flex-direction:column;justify-content:space-between}
+.tile .ic{width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:14px}
+.tile b{font-size:14px}.tile small{font-size:11px;opacity:.9}
+.sec{margin:14px 16px 6px;font-weight:700;font-size:14px}
+.card{margin:0 16px 8px;background:var(--card);border-radius:16px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card .n{font-weight:700;font-size:13px}.card .m{font-size:11px;color:var(--muted)}
+.pill{background:var(--s);color:var(--ons);border-radius:20px;padding:3px 9px;font-size:12px;font-weight:700}
+.nav{position:absolute;bottom:0;left:0;right:0;background:var(--card);display:flex;justify-content:space-around;padding:8px 0 12px;border-top:1px solid rgba(0,0,0,.06)}
+.nav div{font-size:10px;text-align:center;color:var(--muted)}.nav i{display:block;width:38px;height:26px;border-radius:12px;margin:0 auto 3px;background:var(--soft);font-style:normal;line-height:26px;font-size:13px}
+.nav .on{color:var(--on);font-weight:700}.nav .on i{background:var(--p);color:var(--onp)}
+.sw{display:flex;gap:6px;margin-top:10px}.sw span{flex:1;height:26px;border-radius:7px;font-size:9px;display:grid;place-items:center;color:#fff;text-shadow:0 0 2px #0008}
+</style></head><body>
+<h1>Review Manager – theme options</h1>
+<p class="sub">5 options. All of them get the new look: rounded cards, colour tiles on the home screen, a bigger heading and a pill-shaped bottom bar. Only the colours differ. Pick a number.</p>
+<div class="row" id="row"></div>
+<script>
+const T=[
+ {n:"1. Masala",d:"Warm orange and saffron on cream. Food feel, close to the style you liked.",p:"#C2410C",onp:"#fff",s:"#F59E0B",ons:"#3B2200",bg:"#FFF7EF",card:"#FFFFFF",on:"#2B1A10",muted:"#8A6F5E",soft:"#FDE6D2",t:["#1F7A4D","#9A3412","#6D28D9","#4D7C0F"]},
+ {n:"2. Pista",d:"Fresh green with a lime accent. Calm and clean.",p:"#15803D",onp:"#fff",s:"#A3E635",ons:"#1A2E05",bg:"#F3F8F2",card:"#FFFFFF",on:"#14261A",muted:"#5F7564",soft:"#DCEFD9",t:["#0F766E","#15803D","#0369A1","#A16207"]},
+ {n:"3. Raat (dark)",d:"Dark navy with gold. Premium look, easy on the eyes at night.",p:"#F2B33D",onp:"#1A1A1A",s:"#F2B33D",ons:"#1A1A1A",bg:"#0F1626",card:"#1A2438",on:"#EEF1F7",muted:"#9AA6BD",soft:"#26324A",t:["#1E5E4E","#7C3A2D","#4B3A7A","#7A5B1E"]},
+ {n:"4. Jamun",d:"Plum and berry with a soft pink accent. Stylish and different.",p:"#7E22CE",onp:"#fff",s:"#F472B6",ons:"#3B0A24",bg:"#FBF5FB",card:"#FFFFFF",on:"#2A1533",muted:"#7D6886",soft:"#EEDDF5",t:["#BE185D","#7E22CE","#0E7490","#C2410C"]},
+ {n:"5. Samandar",d:"Teal with a coral accent. Modern and friendly.",p:"#0F766E",onp:"#fff",s:"#FB7185",ons:"#3F0A13",bg:"#F1F8F8",card:"#FFFFFF",on:"#10282A",muted:"#5E7A7C",soft:"#D5EDEB",t:["#0F766E","#E11D48","#1D4ED8","#CA8A04"]}];
+const row=document.getElementById("row");
+for(const t of T){
+ const st=`--p:${t.p};--onp:${t.onp};--s:${t.s};--ons:${t.ons};--bg:${t.bg};--card:${t.card};--on:${t.on};--muted:${t.muted};--soft:${t.soft}`;
+ row.insertAdjacentHTML("beforeend",`<div class="opt"><h2>${t.n}</h2><p>${t.d}</p>
+ <div class="phone" style="${st}">
+  <div class="top"><div><div class="brand">Review Manager</div><div class="city">📍 <b>Lahore ▾</b> · Pakistan</div></div><div class="menu">☰</div></div>
+  <div class="search">🔍 Restaurants in Johar Town…</div>
+  <div class="tiles">
+   <div class="tile" style="background:${t.t[0]}"><span class="ic">📍</span><div><b>Near me</b><br><small>21 places · 3 km</small></div></div>
+   <div class="tile" style="background:${t.t[1]}"><span class="ic">★</span><div><b>My restaurants</b><br><small>12 reviewed</small></div></div>
+   <div class="tile" style="background:${t.t[2]}"><span class="ic">🗺</span><div><b>Areas</b><br><small>38 areas</small></div></div>
+   <div class="tile" style="background:${t.t[3]}"><span class="ic">💬</span><div><b>Needs reply</b><br><small>5 reviews</small></div></div>
+  </div>
+  <div class="sec">Top rated near you</div>
+  <div class="card"><div><div class="n">Butt Karahi</div><div class="m">Pakistani · Lakshmi Chowk · 1.2 km</div></div><span class="pill">★ 4.6</span></div>
+  <div class="card"><div><div class="n">Cafe Aylanto</div><div class="m">Continental · Gulberg · 3.4 km</div></div><span class="pill">★ 4.4</span></div>
+  <div class="nav"><div class="on"><i>🍽</i>Restaurants</div><div><i>🔍</i>Search</div><div><i>📊</i>Dashboard</div><div><i>⚙</i>Settings</div></div>
+ </div>
+ <div class="sw"><span style="background:${t.p}">Main</span><span style="background:${t.s}">Accent</span><span style="background:${t.bg};color:#333;text-shadow:none;border:1px solid #ccc">Background</span></div></div>`);
+}
+</script></body></html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Review Manager – 5 unique design concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Space+Mono:wght@400;700&family=Baloo+2:wght@500;700;800&family=Inter:wght@400;600;800&family=Sora:wght@300;600;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:28px;background:#E9E7E2;font-family:Inter,Arial,sans-serif;color:#222}
+h1{margin:0 0 4px;font-size:26px}.sub{margin:0 0 22px;color:#555;font-size:15px;max-width:1500px}
+.row{display:flex;gap:28px}.opt{width:300px}.opt h2{margin:0 0 2px;font-size:20px}.opt p{margin:0 0 10px;font-size:13px;color:#555;height:52px}
+.ph{width:300px;height:620px;border-radius:32px;overflow:hidden;position:relative;box-shadow:0 10px 28px rgba(0,0,0,.2)}
+/* 1 Bill */
+.bill{background:#2B2B2B;font-family:"Space Mono",monospace;color:#1d1d1d;padding:16px 14px}
+.bill .hd{color:#F4EFE6;display:flex;justify-content:space-between;font-size:11px;letter-spacing:1px}
+.bill .hd b{font-size:15px}
+.slip{background:#F7F2E8;margin-top:12px;padding:12px 12px 16px;position:relative;
+ -webkit-mask:radial-gradient(circle 5px at 50% 100%,#0000 98%,#000) 0 0/12px 100% repeat-x}
+.slip .t{font-size:10px;text-align:center;letter-spacing:2px;color:#777}
+.slip .nm{font-weight:700;font-size:15px;text-align:center;margin:4px 0 6px}
+.line{display:flex;justify-content:space-between;font-size:11px;padding:2px 0}
+.dash{border-top:1px dashed #999;margin:6px 0}
+.tot{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+.stamp{position:absolute;right:10px;top:62px;border:2px solid #C0392B;color:#C0392B;font-weight:700;font-size:10px;padding:2px 6px;transform:rotate(-12deg);border-radius:4px}
+.bill .tabs{position:absolute;bottom:14px;left:14px;right:14px;display:flex;justify-content:space-between;color:#F4EFE6;font-size:10px}
+.bill .tabs span{border-bottom:2px solid transparent;padding-bottom:3px}.bill .tabs .on{border-color:#F2C94C;color:#F2C94C}
+/* 2 Truck art */
+.truck{background:#FFF8E6;font-family:"Baloo 2",sans-serif}
+.truck .band{height:16px;background:repeating-linear-gradient(90deg,#E63946 0 14px,#F4A300 14px 28px,#118AB2 28px 42px,#06A77D 42px 56px)}
+.truck .chev{height:10px;background:linear-gradient(135deg,#1D3557 25%,transparent 25%) -5px 0/10px 10px,linear-gradient(225deg,#1D3557 25%,transparent 25%) -5px 0/10px 10px}
+.truck .title{text-align:center;padding:8px 0 2px}.truck .title b{font-size:26px;color:#E63946;text-shadow:2px 2px 0 #F4A300;letter-spacing:.5px}
+.truck .title div{font-size:12px;color:#1D3557;font-weight:700}
+.frame{margin:10px 14px;border:3px solid #1D3557;border-radius:18px;padding:3px;background:#fff}
+.frame .in{border:2px dashed #E63946;border-radius:13px;padding:8px 10px;display:flex;gap:10px;align-items:center}
+.flower{width:44px;height:44px;border-radius:50%;background:conic-gradient(#E63946 0 25%,#F4A300 0 50%,#06A77D 0 75%,#118AB2 0);display:grid;place-items:center;flex:none}
+.flower span{width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;color:#1D3557;font-size:13px}
+.frame .n{font-weight:800;font-size:15px;color:#1D3557;line-height:1.1}.frame .m{font-size:11px;color:#7a5a2a}
+.truck .say{margin:6px 14px;text-align:center;font-size:13px;color:#06A77D;font-weight:700}
+.truck .nav{position:absolute;bottom:0;left:0;right:0;background:#1D3557;display:flex;justify-content:space-around;padding:10px 0 14px;color:#fff;font-size:11px;font-weight:700}
+.truck .nav .on{color:#F4A300}
+/* 3 Journal */
+.jr{background:#F5F0E6;font-family:Inter,sans-serif;color:#1E1B16;padding:18px 18px}
+.jr .date{font-size:10px;letter-spacing:3px;color:#8C7B63}
+.jr h3{font-family:"Playfair Display",serif;font-size:34px;line-height:1;margin:6px 0 2px;font-weight:800}
+.jr h3 i{color:#9B2C2C;font-weight:600}
+.jr .rule{border-top:1px solid #1E1B16;margin:10px 0}
+.entry{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #d9cfbd}
+.big{font-family:"Playfair Display",serif;font-size:38px;line-height:.9;color:#9B2C2C;width:58px}
+.big small{display:block;font-family:Inter;font-size:9px;letter-spacing:2px;color:#8C7B63;margin-top:4px}
+.entry .n{font-family:"Playfair Display",serif;font-size:17px;font-weight:600}
+.entry .q{font-family:"Playfair Display",serif;font-style:italic;font-size:12px;color:#5b5143;margin-top:2px}
+.entry .m{font-size:10px;letter-spacing:1px;color:#8C7B63;margin-top:4px;text-transform:uppercase}
+.jr .nav{position:absolute;bottom:16px;left:18px;right:18px;display:flex;justify-content:space-between;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8C7B63}
+.jr .nav .on{color:#1E1B16;font-weight:800;text-decoration:underline;text-underline-offset:4px}
+/* 4 Map first */
+.mp{background:#EAE6DF;font-family:Sora,sans-serif}
+.mp svg{position:absolute;inset:0}
+.mp .bar{position:absolute;top:16px;left:14px;right:14px;background:#fff;border-radius:30px;padding:11px 16px;font-size:12px;color:#666;box-shadow:0 4px 14px rgba(0,0,0,.15);display:flex;justify-content:space-between}
+.mp .bar b{color:#111}
+.pin{position:absolute;background:#111;color:#fff;border-radius:14px;padding:4px 8px;font-size:11px;font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.pin:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#111}
+.pin.hot{background:#FF5A36}.pin.hot:after{border-top-color:#FF5A36}
+.me{position:absolute;left:142px;top:260px;width:16px;height:16px;border-radius:50%;background:#2F6BFF;border:3px solid #fff;box-shadow:0 0 0 10px rgba(47,107,255,.18)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:10px 0 16px;box-shadow:0 -6px 20px rgba(0,0,0,.12)}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:#ddd;margin:0 auto 10px}
+.sheet .h{padding:0 16px;font-weight:800;font-size:16px}.sheet .s{padding:0 16px;font-size:11px;color:#888;margin-bottom:10px}
+.cards{display:flex;gap:10px;padding:0 16px;overflow:hidden}
+.mc{min-width:170px;border-radius:18px;padding:12px;color:#fff;background:linear-gradient(135deg,#FF5A36,#FF9A3C)}
+.mc.b{background:linear-gradient(135deg,#2F6BFF,#7AA2FF)}
+.mc .n{font-weight:800;font-size:14px}.mc .m{font-size:10px;opacity:.9;margin-top:2px}.mc .r{font-size:22px;font-weight:800;margin-top:8px}
+/* 5 Glass neon */
+.gl{background:#0B0B14;font-family:Sora,sans-serif;color:#fff;padding:18px 16px}
+.blob{position:absolute;border-radius:50%;filter:blur(40px);opacity:.75}
+.gl .hi{position:relative;font-weight:300;font-size:13px;color:#b9b9d0}.gl .hi b{display:block;font-size:24px;font-weight:800;color:#fff;margin-top:2px}
+.ring{position:relative;margin:18px auto 8px;width:150px;height:150px;border-radius:50%;background:conic-gradient(#7CFFCB 0 78%,rgba(255,255,255,.08) 0);display:grid;place-items:center}
+.ring div{width:122px;height:122px;border-radius:50%;background:#12121f;display:grid;place-items:center;text-align:center}
+.ring b{font-size:34px;display:block}.ring small{font-size:10px;color:#9a9ab5;letter-spacing:1px}
+.glass{position:relative;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;backdrop-filter:blur(10px)}
+.glass .n{font-weight:600;font-size:13px}.glass .m{font-size:10px;color:#9a9ab5}
+.glow{font-weight:800;color:#7CFFCB;text-shadow:0 0 10px #7CFFCB}
+.gl .dock{position:absolute;bottom:14px;left:40px;right:40px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:30px;display:flex;justify-content:space-around;padding:10px 0}
+.gl .dock span{width:8px;height:8px;border-radius:50%;background:#55557a}.gl .dock .on{background:#7CFFCB;box-shadow:0 0 10px #7CFFCB;width:22px;border-radius:4px}
+</style></head><body>
+<h1>Review Manager – 5 alag design concepts</h1>
+<p class="sub">Har concept ka layout, font aur shakal bilkul alag hai (sirf rang nahi). Sab mein naam aur data sirf misaal ke liye hai. Pasand ka number batayein, ya do concepts ko mila bhi sakte hain.</p>
+<div class="row">
+
+<div class="opt"><h2>1. Bill / Receipt</h2><p>Har restaurant ek khane ke bill ki tarah. Typewriter font, kata hua kinara, rating "TOTAL" mein, aur reply na hone par laal stamp.</p>
+<div class="ph bill">
+ <div class="hd"><span><b>REVIEW MANAGER</b><br>LAHORE · PK</span><span style="text-align:right">19-12-26<br>☰</span></div>
+ <div class="slip"><div class="t">*** TABLE 01 ***</div><div class="nm">BUTT KARAHI</div>
+  <div class="line"><span>FOOD</span><span>4.8</span></div><div class="line"><span>SERVICE</span><span>4.2</span></div><div class="line"><span>AMBIENCE</span><span>3.9</span></div>
+  <div class="dash"></div><div class="tot"><span>TOTAL</span><span>★ 4.6</span></div><div class="line" style="color:#777"><span>REVIEWS x 38</span><span>LAKSHMI CHOWK</span></div>
+  <div class="stamp">2 TO REPLY</div></div>
+ <div class="slip"><div class="t">*** TABLE 02 ***</div><div class="nm">CAFE AYLANTO</div>
+  <div class="line"><span>FOOD</span><span>4.5</span></div><div class="line"><span>SERVICE</span><span>4.6</span></div>
+  <div class="dash"></div><div class="tot"><span>TOTAL</span><span>★ 4.4</span></div><div class="line" style="color:#777"><span>REVIEWS x 21</span><span>GULBERG</span></div></div>
+ <div class="tabs"><span class="on">BILLS</span><span>SEARCH</span><span>REPORT</span><span>SETTINGS</span></div>
+</div></div>
+
+<div class="opt"><h2>2. Truck Art</h2><p>Pakistani truck art se mutasir: rangeen pattern wali patti, gol phool wala rating badge, nakshi frame aur aakhir mein ek dilchasp line.</p>
+<div class="ph truck">
+ <div class="band"></div><div class="chev"></div>
+ <div class="title"><b>Review Manager</b><div>📍 Lahore · Pakistan</div></div>
+ <div class="frame"><div class="in"><div class="flower"><span>4.6</span></div><div><div class="n">Butt Karahi</div><div class="m">Karahi · Lakshmi Chowk · 1.2 km</div></div></div></div>
+ <div class="frame"><div class="in"><div class="flower"><span>4.4</span></div><div><div class="n">Cafe Aylanto</div><div class="m">Continental · Gulberg · 3.4 km</div></div></div></div>
+ <div class="frame"><div class="in"><div class="flower"><span>4.1</span></div><div><div class="n">Haveli</div><div class="m">Desi · Walled City · 5 km</div></div></div></div>
+ <div class="say">"Khao, piyo, review karo" ✦</div>
+ <div class="nav"><span class="on">★ Ghar</span><span>Talash</span><span>Hisaab</span><span>Settings</span></div>
+</div></div>
+
+<div class="opt"><h2>3. Food Journal</h2><p>Magazine ya diary jaisa. Koi box nahi, sirf patli lakeerein. Bada serif font, rating bade number mein, aur review ki ek line quote ki tarah.</p>
+<div class="ph jr">
+ <div class="date">SATURDAY · 19 DECEMBER · LAHORE</div>
+ <h3>The <i>Lahore</i><br>Food Journal</h3>
+ <div class="rule"></div>
+ <div class="entry"><div class="big">4.6<small>OF 5</small></div><div><div class="n">Butt Karahi</div><div class="q">"The karahi was worth the wait."</div><div class="m">Lakshmi Chowk · 38 reviews</div></div></div>
+ <div class="entry"><div class="big">4.4<small>OF 5</small></div><div><div class="n">Cafe Aylanto</div><div class="q">"Quiet, classy, great pasta."</div><div class="m">Gulberg · 21 reviews</div></div></div>
+ <div class="entry"><div class="big">3.2<small>OF 5</small></div><div><div class="n">Kababjees</div><div class="q">"Small kababs for 200 rupees."</div><div class="m">Johar Town · 2 to reply</div></div></div>
+ <div class="nav"><span class="on">Journal</span><span>Find</span><span>Stats</span><span>More</span></div>
+</div></div>
+
+<div class="opt"><h2>4. Map First</h2><p>App khulte hi poora naqsha. Restaurants rating wale pins ki tarah nazar aate hain, neeche se upar aane wali sheet mein cards hain, aur upar gol search bar.</p>
+<div class="ph mp">
+ <svg width="300" height="620"><g stroke="#fff" stroke-width="10" fill="none"><path d="M-10 120 L320 200"/><path d="M60 -10 L140 640"/><path d="M-10 360 Q150 300 320 380"/><path d="M230 -10 L200 640"/></g>
+ <g stroke="#fff" stroke-width="4" fill="none"><path d="M-10 240 L320 260"/><path d="M20 -10 L60 640"/><path d="M-10 450 L320 470"/></g><rect x="160" y="60" width="50" height="40" rx="6" fill="#CFE5C8"/><rect x="20" y="280" width="40" height="60" rx="6" fill="#CFE5C8"/></svg>
+ <div class="bar"><span>🔍 <b>Search Lahore</b></span><span>☰</span></div>
+ <div class="pin hot" style="left:180px;top:150px">★ 4.6</div><div class="pin" style="left:60px;top:200px">★ 4.4</div><div class="pin" style="left:210px;top:300px">★ 3.9</div><div class="pin" style="left:90px;top:330px">★ 4.1</div>
+ <div class="me"></div>
+ <div class="sheet"><div class="grab"></div><div class="h">Around you</div><div class="s">21 restaurants within 3 km</div>
+  <div class="cards"><div class="mc"><div class="n">Butt Karahi</div><div class="m">Karahi · 1.2 km</div><div class="r">★ 4.6</div></div><div class="mc b"><div class="n">Cafe Aylanto</div><div class="m">Continental · 3.4 km</div><div class="r">★ 4.4</div></div></div></div>
+</div></div>
+
+<div class="opt"><h2>5. Neon Glass</h2><p>Dark aur futuristic. Peeche chamakte rang, sheeshe jaise transparent cards, beech mein ek bada score ring, aur neeche tairta hua dock.</p>
+<div class="ph gl">
+ <div class="blob" style="width:180px;height:180px;background:#6C3BFF;left:-50px;top:40px"></div><div class="blob" style="width:160px;height:160px;background:#00C2A8;right:-50px;top:220px"></div><div class="blob" style="width:140px;height:140px;background:#FF3D81;left:40px;bottom:40px"></div>
+ <div class="hi">Lahore · Pakistan<b>Good evening 👋</b></div>
+ <div class="ring"><div><span><b>4.3</b><small>YOUR AVG RATING</small></span></div></div>
+ <div class="glass"><div><div class="n">Butt Karahi</div><div class="m">Lakshmi Chowk · 1.2 km</div></div><span class="glow">4.6</span></div>
+ <div class="glass"><div><div class="n">Cafe Aylanto</div><div class="m">Gulberg · 3.4 km</div></div><span class="glow">4.4</span></div>
+ <div class="glass"><div><div class="n">5 reviews waiting</div><div class="m">Tap to reply</div></div><span class="glow" style="color:#FF7AB0;text-shadow:0 0 10px #FF3D81">→</span></div>
+ <div class="dock"><span class="on"></span><span></span><span></span><span></span></div>
+</div></div>
+
+</div></body></html>
