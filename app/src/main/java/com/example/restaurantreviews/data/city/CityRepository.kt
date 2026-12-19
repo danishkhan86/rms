@@ -41,7 +41,17 @@ data class FoundPlace(
 )
 
 /** What we know about a point the user picked on the map. */
-data class PointInfo(val address: String?, val area: String?, val nearby: List<FoundPlace>)
+data class PointInfo(
+    val address: String?,
+    val area: String?,
+    val nearby: List<FoundPlace>,
+    /** Set when the point is outside the user's country (country lock, #14): the place must be refused */
+    val outsideCountry: String? = null,
+)
+
+/** Thrown when a search cannot run because the country is not known yet (#14). */
+class CountryUnknownException :
+    Exception("Your country is not known yet. Turn on Location (or insert a SIM) and tap \"Use my current location\".")
 
 data class DownloadState(val running: Boolean = false, val message: String? = null, val error: String? = null)
 
@@ -67,15 +77,30 @@ class CityRepository(
     private val nominatim: NominatimApi,
     private val placesApi: PlacesApi,
     private val scope: CoroutineScope,
+    /** Country lock (#14): cities, searches and maps stay inside this country */
+    val countryLock: CountryLock,
 ) {
     private val prefs = context.getSharedPreferences("city_prefs", Context.MODE_PRIVATE)
     private val selectedId = MutableStateFlow(prefs.getString(KEY_SELECTED, null))
 
-    val cities: Flow<List<City>> = cityDao.observeAll()
+    /** Cities of the user's country only; other countries' cities stay saved but hidden (#14). */
+    val cities: Flow<List<City>> = combine(cityDao.observeAll(), countryLock.country) { all, _ ->
+        all.filter(::inCountry)
+    }
 
-    val selectedCity: StateFlow<City?> = combine(selectedId, cityDao.observeAll()) { id, all ->
+    /** IDs of saved cities outside the user's country, so their restaurants can be hidden too. */
+    val hiddenCityIds: Flow<Set<String>> = combine(cityDao.observeAll(), countryLock.country) { all, _ ->
+        all.filterNot(::inCountry).map { it.id }.toSet()
+    }
+
+    val selectedCity: StateFlow<City?> = combine(selectedId, cities) { id, all ->
         all.firstOrNull { it.id == id }
     }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    private fun inCountry(city: City): Boolean = !countryLock.isOutside(city.countryCode)
+
+    /** Country code for searches; throws when the country is not known yet. */
+    private fun requireCountry(): String = countryLock.code ?: throw CountryUnknownException()
 
     /** True once we have tried to pick a city automatically, so we ask for location only once. */
     var autoDetectTried: Boolean
@@ -98,18 +123,21 @@ class CityRepository(
         selectedId.value = city.id
     }
 
-    suspend fun searchCities(query: String): List<CityCandidate> = nominatim.search(query)
+    /** Cities with this name, only in the user's country (#14). */
+    suspend fun searchCities(query: String): List<CityCandidate> = nominatim.search(query, requireCountry())
 
-    /** Finds the city at the phone's location. Null if location is unavailable. */
+    /** Finds the city at the phone's location (and updates the country). Null if location is unavailable. */
     suspend fun cityAtCurrentLocation(): CityCandidate? {
         val location = LocationHelper.currentLocation(context) ?: return null
-        return nominatim.reverse(location.latitude, location.longitude)
+        val candidate = nominatim.reverse(location.latitude, location.longitude) ?: return null
+        countryLock.setFromLocation(candidate.countryCode, candidate.country)
+        return candidate
     }
 
     /** Searches OpenStreetMap by name, inside the selected city when there is one. */
     suspend fun findRestaurants(query: String): List<FoundPlace> {
         val city = selectedCity.value
-        val places = nominatim.searchRestaurants(query, city?.south, city?.west, city?.north, city?.east)
+        val places = nominatim.searchRestaurants(query, city?.south, city?.west, city?.north, city?.east, requireCountry())
         return places.map { found(city, it, null) }
     }
 
@@ -146,6 +174,11 @@ class CityRepository(
             .sortedBy { it.distanceMeters }
         val areaPoint = OsmPlace("", "", latitude, longitude, "", null, null, null, null, null, address?.suburb)
         val area = if (city != null) areaFor(areaPoint, parseAreas(city.areasJson)) else address?.suburb
+        val outside = address?.countryCode?.takeIf { countryLock.isOutside(it) }?.let {
+            "This place is outside ${countryLock.country.value?.name ?: "your country"}. " +
+                "The app works only in your own country."
+        }
+        if (outside != null) return PointInfo(null, null, emptyList(), outside)
         return PointInfo(address?.text, area, nearby)
     }
 
@@ -165,7 +198,7 @@ class CityRepository(
     /** Moves the map: a place or address by name, near the selected city. */
     suspend fun searchMapPlace(query: String): List<PlaceHit> {
         val city = selectedCity.value
-        return nominatim.searchPlace(query, city?.south, city?.west, city?.north, city?.east)
+        return nominatim.searchPlace(query, city?.south, city?.west, city?.north, city?.east, requireCountry())
     }
 
     /** The restaurant already saved for this OpenStreetMap place, if any (to avoid duplicates). */
@@ -180,6 +213,9 @@ class CityRepository(
 
     /** Saves (if new) and selects the city; downloads its restaurants the first time. */
     suspend fun addAndSelect(candidate: CityCandidate): City {
+        if (countryLock.isOutside(candidate.countryCode)) {
+            throw IllegalStateException("${candidate.name} is outside ${countryLock.country.value?.name}. Choose a city in your country.")
+        }
         val city = cityDao.get(candidate.id) ?: City(
             id = candidate.id,
             name = candidate.name,

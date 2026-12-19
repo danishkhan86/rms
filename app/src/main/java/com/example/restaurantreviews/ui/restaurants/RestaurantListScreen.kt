@@ -54,6 +54,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -114,6 +116,14 @@ fun RestaurantListScreen(
     val hasKey by viewModel.hasKey.collectAsStateWithLifecycle()
     val locate by viewModel.locate.collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
+    // Country lock (#14): tell the user when the phone is in a new country
+    val countryNotice by viewModel.countryNotice.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(countryNotice) {
+        val text = countryNotice ?: return@LaunchedEffect
+        viewModel.countryNoticeShown()
+        snackbar.showSnackbar(text, withDismissAction = true)
+    }
 
     val context = LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -198,6 +208,7 @@ fun RestaurantListScreen(
             )
         },
         bottomBar = bottomBar,
+        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddRestaurant) {
                 Icon(Icons.Filled.Add, contentDescription = "Add restaurant")

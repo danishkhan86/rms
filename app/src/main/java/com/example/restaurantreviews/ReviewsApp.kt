@@ -5,6 +5,7 @@ import com.example.restaurantreviews.data.AppDatabase
 import com.example.restaurantreviews.data.ReviewRepository
 import com.example.restaurantreviews.data.SampleData
 import com.example.restaurantreviews.data.city.CityRepository
+import com.example.restaurantreviews.data.city.CountryLock
 import com.example.restaurantreviews.data.city.NominatimApi
 import com.example.restaurantreviews.data.city.OverpassApi
 import com.example.restaurantreviews.data.places.ApiKeyStore
@@ -39,9 +40,13 @@ class ReviewsApp : Application() {
         val keyStore = ApiKeyStore(this)
         val placesApi = PlacesApi(this, keyStore)
         placesRepository = PlacesRepository(placesApi, keyStore)
+        val nominatim = NominatimApi()
+        val countryLock = CountryLock(this, nominatim)
         cityRepository = CityRepository(
-            this, db, db.cityDao(), db.restaurantDao(), OverpassApi(), NominatimApi(), placesApi, appScope,
+            this, db, db.cityDao(), db.restaurantDao(), OverpassApi(), nominatim, placesApi, appScope, countryLock,
         )
+        // Country lock (#14): check the country on every start, so travelling switches it
+        appScope.launch { runCatching { countryLock.refresh() } }
 
         val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
         if (!prefs.getBoolean("seeded", false)) {

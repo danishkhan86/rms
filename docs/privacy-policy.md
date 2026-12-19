@@ -32,6 +32,11 @@ When you tap **Near me** or **My location** while adding a restaurant, the app r
 location (precise, if you allowed it) to list OpenStreetMap restaurants or move the map
 around you. These coordinates go only to OpenStreetMap servers and are not stored.
 
+**Country:** the app works only in your own country. On each start it checks the country
+from your approximate location (sent to OpenStreetMap Nominatim, not stored), or, if
+location is off, from your mobile network / SIM card country code (read on the phone, no
+permission needed, not sent anywhere). Only the country code and name are saved on your phone.
+
 A point you set with **Add through map** is saved on your phone as that restaurant's
 location.
 

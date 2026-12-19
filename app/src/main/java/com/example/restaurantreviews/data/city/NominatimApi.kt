@@ -27,7 +27,7 @@ data class CityCandidate(
 )
 
 /** Address found for a map point; [suburb] is used as the restaurant's area. */
-data class PointAddress(val text: String, val suburb: String?)
+data class PointAddress(val text: String, val suburb: String?, val countryCode: String? = null)
 
 /** A place or address found by name. */
 data class PlaceHit(val label: String, val latitude: Double, val longitude: Double)
@@ -46,11 +46,21 @@ class NominatimApi {
         if (json.has("error")) null else parse(json)
     }
 
-    /** Cities/towns matching a name, e.g. "Karachi" or "Dubai". */
-    suspend fun search(query: String): List<CityCandidate> = withContext(Dispatchers.IO) {
+    /** The country (ISO code, English name) at a GPS position, for the country lock (#14). */
+    suspend fun reverseCountry(latitude: Double, longitude: Double): Pair<String, String>? = withContext(Dispatchers.IO) {
+        val json = JSONObject(
+            get("$BASE/reverse?format=jsonv2&zoom=3&addressdetails=1&accept-language=en&lat=$latitude&lon=$longitude")
+        )
+        val address = json.optJSONObject("address") ?: return@withContext null
+        val code = address.optString("country_code").trim()
+        if (code.length != 2) null else code.uppercase() to address.optString("country")
+    }
+
+    /** Cities/towns matching a name, e.g. "Karachi", inside [countryCode] when given. */
+    suspend fun search(query: String, countryCode: String? = null): List<CityCandidate> = withContext(Dispatchers.IO) {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val array = JSONArray(
-            get("$BASE/search?format=jsonv2&addressdetails=1&accept-language=en&limit=8&featureType=settlement&q=$q")
+            get("$BASE/search?format=jsonv2&addressdetails=1&accept-language=en&limit=8&featureType=settlement${cc(countryCode)}&q=$q")
         )
         (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::parse) }.distinctBy { it.id }
     }
@@ -70,13 +80,14 @@ class NominatimApi {
         val text = listOfNotNull(street, suburb, pick("city", "town", "village"))
             .distinct().joinToString(", ")
             .ifBlank { json.optString("display_name") }
-        PointAddress(text, suburb)
+        PointAddress(text, suburb, address.optString("country_code").trim().uppercase().ifBlank { null })
     }
 
     /** Any place or address (to move the map there), preferring results inside the box. */
     suspend fun searchPlace(
         query: String,
         south: Double?, west: Double?, north: Double?, east: Double?,
+        countryCode: String? = null,
     ): List<PlaceHit> = withContext(Dispatchers.IO) {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val box = if (south != null && west != null && north != null && east != null) {
@@ -84,7 +95,7 @@ class NominatimApi {
         } else {
             ""
         }
-        val array = JSONArray(get("$BASE/search?format=jsonv2&accept-language=en&limit=5$box&q=$q"))
+        val array = JSONArray(get("$BASE/search?format=jsonv2&accept-language=en&limit=5$box${cc(countryCode)}&q=$q"))
         (0 until array.length()).mapNotNull { i ->
             val o = array.optJSONObject(i) ?: return@mapNotNull null
             val lat = o.optString("lat").toDoubleOrNull() ?: return@mapNotNull null
@@ -100,6 +111,7 @@ class NominatimApi {
     suspend fun searchRestaurants(
         query: String,
         south: Double?, west: Double?, north: Double?, east: Double?,
+        countryCode: String? = null,
     ): List<OsmPlace> = withContext(Dispatchers.IO) {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         val box = if (south != null && west != null && north != null && east != null) {
@@ -108,7 +120,7 @@ class NominatimApi {
             ""
         }
         val array = JSONArray(
-            get("$BASE/search?format=jsonv2&addressdetails=1&extratags=1&namedetails=1&accept-language=en&limit=20$box&q=$q")
+            get("$BASE/search?format=jsonv2&addressdetails=1&extratags=1&namedetails=1&accept-language=en&limit=20$box${cc(countryCode)}&q=$q")
         )
         (0 until array.length()).mapNotNull { array.optJSONObject(it)?.let(::parsePlace) }.distinctBy { it.osmId }
     }
@@ -178,6 +190,10 @@ class NominatimApi {
             south = south, west = west, north = north, east = east,
         )
     }
+
+    /** Limits a search to one country (country lock, #14). */
+    private fun cc(countryCode: String?): String =
+        if (countryCode.isNullOrBlank()) "" else "&countrycodes=${countryCode.lowercase()}"
 
     private fun get(url: String): String {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {

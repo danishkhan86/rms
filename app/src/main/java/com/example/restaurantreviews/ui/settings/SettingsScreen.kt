@@ -39,7 +39,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.restaurantreviews.data.city.Country
+import com.example.restaurantreviews.data.city.CountryLock
 import com.example.restaurantreviews.data.places.AppSignature
+import kotlinx.coroutines.flow.StateFlow
 import com.example.restaurantreviews.data.places.PlacesRepository
 import com.example.restaurantreviews.ui.AppViewModelProvider
 
@@ -50,7 +54,13 @@ object LegalLinks {
     const val GOOGLE_PRIVACY = "https://policies.google.com/privacy"
 }
 
-class SettingsViewModel(application: Application, private val places: PlacesRepository) : ViewModel() {
+class SettingsViewModel(
+    application: Application,
+    private val places: PlacesRepository,
+    countryLock: CountryLock,
+) : ViewModel() {
+    /** Country lock (#14): read-only */
+    val country: StateFlow<Country?> = countryLock.country
     val packageName: String = application.packageName
     val certSha1: String = AppSignature.sha1(application, ":")
     val savedKey: String get() = places.keyStore.userKey
@@ -65,6 +75,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uriHandler = LocalUriHandler.current
+    val country by viewModel.country.collectAsStateWithLifecycle()
     var key by rememberSaveable { mutableStateOf(viewModel.savedKey) }
     var showKey by remember { mutableStateOf(false) }
     var savedMessage by remember { mutableStateOf<String?>(null) }
@@ -95,6 +106,18 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Text("Country", style = MaterialTheme.typography.titleMedium)
+            Text(
+                country?.let { "${it.name} (${it.sourceLabel})" } ?: "Not detected yet. Turn on Location.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                "The app shows cities and restaurants only in this country. It is detected automatically and " +
+                    "changes by itself when you travel; it cannot be changed by hand.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            HorizontalDivider()
             Text("Google Places API key", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Used only for \"Link with Google\": it finds each restaurant's Google Place ID, a free lookup " +

@@ -105,7 +105,13 @@ class RestaurantListViewModel(
     private val filters = combine(_query, sort, area, kind) { q, s, a, k -> Filters(q, s, a, k) }
 
     val uiState: StateFlow<RestaurantListUiState> =
-        city.flatMapLatest { c -> if (c == null) reviews.observeRestaurants() else reviews.observeCityRestaurants(c.id) }
+        city.flatMapLatest { c ->
+            if (c != null) reviews.observeCityRestaurants(c.id)
+            // No city: every restaurant except those of cities in another country (#14)
+            else combine(reviews.observeRestaurants(), cities.hiddenCityIds) { list, hidden ->
+                list.filter { it.restaurant.cityId == null || it.restaurant.cityId !in hidden }
+            }
+        }
             .combine(filters) { all, f ->
                 val ofKind = all.filter { f.kind.kinds == null || it.restaurant.kind in f.kind.kinds }
                 val base = RestaurantListUiState(
@@ -179,6 +185,10 @@ class RestaurantListViewModel(
 
     val hasKey: StateFlow<Boolean> = keyStore.key.map { it.isNotBlank() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, keyStore.key.value.isNotBlank())
+
+    /** "You are now in …" after the country changed (#14). */
+    val countryNotice: StateFlow<String?> = cities.countryLock.notice
+    fun countryNoticeShown() = cities.countryLock.noticeShown()
 
     private val _locate = MutableStateFlow(LocateState())
     val locate: StateFlow<LocateState> = _locate.asStateFlow()

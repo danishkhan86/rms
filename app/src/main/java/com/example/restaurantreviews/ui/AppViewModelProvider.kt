@@ -27,7 +27,7 @@ object AppViewModelProvider {
         initializer { RestaurantDetailViewModel(createSavedStateHandle(), repository()) }
         initializer { RestaurantEditViewModel(createSavedStateHandle(), repository(), app().cityRepository) }
         initializer { ReviewEditViewModel(createSavedStateHandle(), repository()) }
-        initializer { SettingsViewModel(app(), placesRepository()) }
+        initializer { SettingsViewModel(app(), placesRepository(), app().cityRepository.countryLock) }
         initializer { CityPickerViewModel(app().cityRepository) }
         initializer { SearchViewModel(repository(), app().cityRepository) }
         initializer { MapPickerViewModel(createSavedStateHandle(), app().cityRepository) }

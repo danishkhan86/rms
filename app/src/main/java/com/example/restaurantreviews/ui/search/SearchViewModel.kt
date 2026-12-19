@@ -105,7 +105,13 @@ class SearchViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val results: StateFlow<List<SearchResult>> =
-        combine(reviews.observeRestaurants(), _category, _location, _position) { all, cat, loc, pos ->
+        combine(
+            combine(reviews.observeRestaurants(), cities.hiddenCityIds) { list, hidden ->
+                // Country lock (#14): restaurants of another country's cities are hidden
+                list.filter { it.restaurant.cityId == null || it.restaurant.cityId !in hidden }
+            },
+            _category, _location, _position,
+        ) { all, cat, loc, pos ->
             val ofCategory = all.filter { cat.matches(it.restaurant.kind) }
             when (loc) {
                 null -> emptyList()

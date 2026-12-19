@@ -51,6 +51,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.restaurantreviews.data.City
 import com.example.restaurantreviews.data.city.CityCandidate
 import com.example.restaurantreviews.data.city.CityRepository
+import com.example.restaurantreviews.data.city.Country
+import com.example.restaurantreviews.data.city.CountryUnknownException
 import com.example.restaurantreviews.data.city.LocationHelper
 import com.example.restaurantreviews.ui.AppViewModelProvider
 import com.example.restaurantreviews.ui.components.formatDate
@@ -63,6 +65,8 @@ class CityPickerViewModel(private val repository: CityRepository) : ViewModel() 
     val cities: StateFlow<List<City>> = repository.cities
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val selected: StateFlow<City?> = repository.selectedCity
+    /** Country lock (#14): only cities of this country can be chosen */
+    val country: StateFlow<Country?> = repository.countryLock.country
 
     var query by mutableStateOf("")
     var results by mutableStateOf<List<CityCandidate>>(emptyList())
@@ -79,7 +83,11 @@ class CityPickerViewModel(private val repository: CityRepository) : ViewModel() 
         viewModelScope.launch {
             try {
                 results = repository.searchCities(query)
-                if (results.isEmpty()) error = "No city found. Check the spelling, or add the country (e.g. \"Multan Pakistan\")."
+                if (results.isEmpty()) {
+                    error = "No city called \"$query\" found in ${country.value?.name ?: "your country"}. Check the spelling."
+                }
+            } catch (e: CountryUnknownException) {
+                error = e.message
             } catch (e: Exception) {
                 error = "Search failed: ${e.message}"
             } finally {
@@ -135,6 +143,7 @@ fun CityPickerScreen(
 ) {
     val cities by viewModel.cities.collectAsStateWithLifecycle()
     val selected by viewModel.selected.collectAsStateWithLifecycle()
+    val country by viewModel.country.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) viewModel.useLocation(onDone) else viewModel.locationDenied()
@@ -158,6 +167,19 @@ fun CityPickerScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
+                Text(
+                    country?.let { "Country: ${it.name} (${it.sourceLabel})" } ?: "Country: not detected",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "The app works only in your own country. It changes by itself when you travel.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
+            item {
                 Button(
                     onClick = {
                         if (LocationHelper.hasPermission(context)) viewModel.useLocation(onDone)
@@ -173,7 +195,8 @@ fun CityPickerScreen(
             }
             item {
                 Text(
-                    "Or search any city in the world",
+                    country?.let { "Or search a city in ${it.name}" }
+                        ?: "Your country is not known yet: turn on Location and tap the button above.",
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(top = 8.dp),
                 )
@@ -181,14 +204,14 @@ fun CityPickerScreen(
                     OutlinedTextField(
                         value = viewModel.query,
                         onValueChange = { viewModel.query = it },
-                        placeholder = { Text("e.g. Karachi, Dubai, London") },
+                        placeholder = { Text("City name") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { viewModel.search() }),
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(8.dp))
-                    OutlinedButton(onClick = viewModel::search, enabled = !viewModel.busy) {
+                    OutlinedButton(onClick = viewModel::search, enabled = !viewModel.busy && country != null) {
                         Icon(Icons.Filled.Search, contentDescription = "Search")
                     }
                 }

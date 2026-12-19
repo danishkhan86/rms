@@ -6,6 +6,14 @@ All data is stored on the device in a Room (SQLite) database, so no server is ne
 
 ## Features
 
+**Country lock**
+- The app works only in the user's own country, detected from the phone's location
+  (OpenStreetMap), else from the mobile network / SIM. It cannot be changed by hand; it
+  switches by itself when the phone is in another country ("You are now in …").
+- City search, restaurant search, map search and shared places are limited to that country.
+  Cities saved in another country stay on the phone but are hidden.
+- Shown read-only in Settings and on the Choose city screen.
+
 **Restaurants**
 - Add, edit and delete restaurants (name, cuisine, address, phone, price level $–$$$$).
   Deleting a restaurant also deletes its reviews.

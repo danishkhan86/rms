@@ -122,6 +122,8 @@ class RestaurantEditViewModel(
             } else {
                 val (lat, lng) = point
                 val info = cityRepository.lookupPoint(lat, lng, withNearby = false)
+                // Country lock (#14): a shared place in another country is refused
+                info.outsideCountry?.let { return@runFinder finder.copy(pin = null, message = it) }
                 info.address?.let { form = form.copy(address = it) }
                 findGoogle(lat, lng)
                 finder.copy(
@@ -175,6 +177,7 @@ class RestaurantEditViewModel(
         if (!isEditing) original = null
         runFinder("Looking up this location…") {
             val info = cityRepository.lookupPoint(latitude, longitude, withNearby = !isEditing)
+            info.outsideCountry?.let { return@runFinder finder.copy(results = emptyList(), message = it) }
             info.address?.let { form = form.copy(address = it) }
             if (google.placeId == null) findGoogle(latitude, longitude)
             finder.copy(
